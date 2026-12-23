@@ -1,18 +1,27 @@
 // No prose or list line is longer than lineLength characters (default 80).
 // Headings, code and fence lines are exempt, and so is a line whose only long
-// word is a URL. A character is a code point: an emoji, an accented letter or a
-// tab counts as one, and a byte order mark as none.
+// word is a URL. A character is a code point after NFC normalization: an emoji,
+// an accented letter (precomposed or decomposed) or a tab counts as one, and a
+// byte order mark as none.
 const CHECKED = new Set(['text', 'list-item']);
 // A word with a web address in it, bare or wrapped as in <...> or [text](...).
 const HAS_URL = /https?:\/\/\S/i;
 
-const length = (text) => [...text].length;
+const length = (text) => [...text.normalize('NFC')].length;
 
 // A word longer than the limit can't be wrapped. If it is the line's only such
-// word and is a URL, the line passes, as long as what is left of it fits.
+// word and is a URL, the line passes, as long as what is left of it fits once
+// the URL is taken out with the space that separates it from the rest.
 function onlyLongWordIsUrl(text, limit) {
-  const long = text.split(/[ \t]+/).filter((word) => length(word) > limit);
-  return long.length === 1 && HAS_URL.test(long[0]) && length(text) - length(long[0]) <= limit;
+  // Words at even indexes, the runs of spaces and tabs between them at odd ones.
+  const parts = text.split(/([ \t]+)/);
+  const long = parts.filter((part, i) => i % 2 === 0 && length(part) > limit);
+  if (long.length !== 1 || !HAS_URL.test(long[0])) return false;
+  const at = parts.indexOf(long[0]);
+  // Take the space before the URL, or after it when no word comes before it.
+  const wordBefore = parts.slice(0, at).some((part, i) => i % 2 === 0 && part !== '');
+  const rest = wordBefore ? [...parts.slice(0, at - 1), ...parts.slice(at + 1)] : [...parts.slice(0, at), ...parts.slice(at + 2)];
+  return length(rest.join('')) <= limit;
 }
 
 export default {

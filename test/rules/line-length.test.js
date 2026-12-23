@@ -53,9 +53,27 @@ test('a URL wrapped in angle brackets or in a Markdown link counts as a URL', ()
   assert.deepEqual(check(`<${url(100)}>\n\nRead [the full guide](${url(100)}).\n`), []);
 });
 
+test('the text beside a long URL may be exactly lineLength characters, not counting the space between them', () => {
+  // The URL first, last and in the middle: the rest is 80 characters once the
+  // URL and one of the spaces beside it are taken out.
+  const fits = [
+    `${url(100)} ${prose(80)}`,
+    `${prose(80)} ${url(100)}`,
+    `${prose(40)} ${url(100)} ${prose(39)}`,
+  ];
+  assert.deepEqual(check(`${fits.join('\n')}\n`), []);
+  // One character more beside the URL and the line is reported.
+  const over = [
+    `${url(100)} ${prose(81)}`,
+    `${prose(81)} ${url(100)}`,
+    `${prose(40)} ${url(100)} ${prose(40)}`,
+  ];
+  assert.deepEqual(where(`${over.join('\n')}\n`), [[1, 81], [2, 81], [3, 81]]);
+});
+
 test('a line with a URL is still reported when it could be wrapped', () => {
   const lines = [
-    // The text besides the URL is 85 characters, too long by itself.
+    // The text beside the URL is 84 characters, too long by itself.
     `${url(100)} ${prose(84)}`,
     // Two long URLs: the line can be split between them.
     `${url(90)} ${url(90)}`,
@@ -81,6 +99,14 @@ test('a character is a code point, so an emoji, an accented letter and a tab eac
   // 80 of each: 160 UTF-16 code units for the emoji, 80 code points.
   assert.deepEqual(check(`${'😀'.repeat(80)}\n${'é'.repeat(80)}\n\t${prose(79)}\n`), []);
   assert.deepEqual(check(`${'😀'.repeat(81)}\n`), [
+    { line: 1, column: 81, message: 'Line is 81 characters long, over the limit of 80' },
+  ]);
+});
+
+test('an accented letter counts as one character whether it is stored precomposed or decomposed', () => {
+  // 'e' + U+0301 COMBINING ACUTE ACCENT is two code points but one letter, é.
+  assert.deepEqual(check(`${'é'.repeat(80)}\n`), []);
+  assert.deepEqual(check(`${'é'.repeat(81)}\n`), [
     { line: 1, column: 81, message: 'Line is 81 characters long, over the limit of 80' },
   ]);
 });
