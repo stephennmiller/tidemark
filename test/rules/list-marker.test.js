@@ -63,6 +63,16 @@ test('fix leaves an empty item under paragraph text alone, as a lone - there wou
   }
 });
 
+test('fix leaves an empty item indented under a list item alone, as a lone - there would underline the item\'s text', () => {
+  // '- a\n  -' is an item holding a setext heading, and a tab reaches into a
+  // nested item's text as well as spaces do.
+  for (const text of ['- a\n  *\n', '- a\n  - b\n    +\n', '- a\n  - b\n\t+\n']) {
+    const last = text.split('\n').length - 1;
+    assert.deepEqual(check(text).map((p) => p.line), [last], JSON.stringify(text));
+    assert.equal(fix(text), text, JSON.stringify(text));
+  }
+});
+
 test('fix still changes an empty item that is not under paragraph text', () => {
   assert.equal(fix('- a\n*\n\n* \n'), '- a\n-\n\n- \n');
 });

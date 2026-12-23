@@ -32,8 +32,11 @@ export default {
       const content = line.content.slice(0, line.indent) + first + line.content.slice(line.indent + 1);
       // Leave a line as it is when the new marker would change what it is:
       // '* - -' is a list item but '- - -' is a thematic break, and a lone '-'
-      // under paragraph text underlines a heading.
-      const underline = LONE_DASH.test(content) && doc[index - 1]?.kind === 'text';
+      // under paragraph text underlines a heading. That text can be a list
+      // item's own: any indent under an item may reach into it, so such a line
+      // is left alone too, even when it is a sibling that would be safe to fix.
+      const prev = doc[index - 1]?.kind;
+      const underline = LONE_DASH.test(content) && (prev === 'text' || (prev === 'list-item' && line.indent > 0));
       return THEMATIC_BREAK.test(content) || underline ? line : { ...line, content };
     });
   },
