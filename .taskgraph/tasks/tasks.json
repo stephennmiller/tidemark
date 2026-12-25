@@ -1052,6 +1052,41 @@
         "updatedAt": "2026-12-23T14:08:29.310Z",
         "createdAt": "2026-12-11T03:57:50.569Z",
         "id": "19"
+      },
+      {
+        "title": "Recognize a code fence that opens on a list item's own line",
+        "description": "In CommonMark a fence can open right after a list marker, as in \"- ```sh\\n  npm test\\n  ```\" or \"1. ```js\\n   code\\n   ```\". parse.js tags the first line list-item (or text for a numbered item) and never opens the fence. The closing fence is then read as a new opening fence with no info string, so fence-language (task 6, #28) reports it, and the lines after it are tagged code until another fence closes it, so rules miss real problems there. The lines inside the fence are tagged as Markdown, so heading rules can report them and --fix can rewrite them. Found in the review of #28; the parser gap is already on main. Not covered by task 13 (blockquotes) or task 14 (where list items end).",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "In src/parse.js, when a list item's content (bulleted or numbered, including nested markers on one line such as \"- - ```\") starts with a fence, set openFence with its margin at the item's content column. The line must stay list-item with its marker and indent, so list-marker still checks it. Decide how fence-language sees the info string of a fence opened this way, since it only reads fence-open lines: \"- ```\" with no language should be reported.",
+        "testStrategy": "Unit tests in test/parse.test.js for bulleted, numbered and nested items, plus a CLI test that a labelled fence opened on a list item's line reports nothing and that --fix leaves the code inside it alone.",
+        "acceptanceCriteria": [
+          {
+            "text": "\"- ```sh\\n  npm test\\n  ```\" reports no fence-language problem",
+            "checked": false
+          },
+          {
+            "text": "A heading after such a fence is still checked by the heading rules",
+            "checked": false
+          },
+          {
+            "text": "--fix leaves list markers and blank lines inside such a fence unchanged",
+            "checked": false
+          },
+          {
+            "text": "\"- ```\" with no language reports fence-language on that line",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2026-12-25T14:43:10.273Z",
+        "id": "20"
       }
     ],
     "metadata": {
@@ -1077,7 +1112,7 @@
       "tags": [
         "master"
       ],
-      "highestId": 19
+      "highestId": 20
     }
   }
 }
