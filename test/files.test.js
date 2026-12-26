@@ -74,3 +74,19 @@ test('an argument that matches no files is a usage error naming it', async () =>
   );
   await assert.rejects(findFiles(['a.md/x.md'], cli), { message: 'no files match a.md/x.md' }, 'a path through a file');
 });
+
+test('a .. after a symlinked folder means what the system means by it, not one name up', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tidemark-files-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'real', 'sub'), { recursive: true });
+  mkdirSync(join(dir, 'other'));
+  writeFileSync(join(dir, 'real', 'x.md'), '# Named\n');
+  writeFileSync(join(dir, 'other', 'x.md'), '# Not named\n');
+  symlinkSync('../real/sub', join(dir, 'other', 'link'));
+  // other/link/.. is real/, so --fix must never reach other/x.md.
+  assert.deepEqual(await findFiles(['other/link/../x.md'], dir), ['other/link/../x.md']);
+  assert.deepEqual(await findFiles(['other/link/..'], dir), ['other/link/../x.md']);
+  assert.deepEqual(await findFiles([`${dir}/other/link/../x.md`], dir), [`${dir}/other/link/../x.md`]);
+  // Still one file when it is also named by its real path.
+  assert.deepEqual(await findFiles(['other/link/../x.md', 'real/x.md'], dir), ['other/link/../x.md']);
+});
