@@ -2,15 +2,22 @@
 // files to lint, relative to cwd as they were written.
 import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { glob } from 'node:fs/promises';
-import { join, normalize, resolve } from 'node:path';
+import { isAbsolute, join, normalize, sep } from 'node:path';
 import { UsageError } from './config.js';
 
 const cannotRead = (path, error) => new UsageError(`cannot read ${path} (${error.code})`);
 
+// node:path drops "x/.." by name alone, but after a symlinked folder the system
+// goes to the parent of the link's target, so a path with .. is kept as written.
+const hasDotDot = (path) => path.split(/[\\/]/).includes('..');
+const tidy = (path) => (hasDotDot(path) ? path : normalize(path));
+const child = (dir, name) => (hasDotDot(dir) ? `${dir.replace(/[\\/]$/, '')}/${name}` : join(dir, name));
+const under = (cwd, path) => (isAbsolute(path) ? path : `${cwd}${sep}${path}`);
+
 // undefined when nothing is there, so the argument is tried as a glob.
 function statOf(cwd, path) {
   try {
-    return statSync(resolve(cwd, path));
+    return statSync(under(cwd, path));
   } catch (error) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined;
     throw cannotRead(path, error);
@@ -22,13 +29,13 @@ function statOf(cwd, path) {
 function markdownUnder(cwd, dir) {
   let entries;
   try {
-    entries = readdirSync(resolve(cwd, dir), { withFileTypes: true });
+    entries = readdirSync(under(cwd, dir), { withFileTypes: true });
   } catch (error) {
     throw cannotRead(dir, error);
   }
   return entries.flatMap((entry) => {
     if (entry.name.startsWith('.')) return [];
-    const path = join(dir, entry.name);
+    const path = child(dir, entry.name);
     return entry.isDirectory() ? markdownUnder(cwd, path) : entry.name.endsWith('.md') ? [path] : [];
   });
 }
@@ -41,14 +48,15 @@ export async function findFiles(patterns, cwd = process.cwd()) {
     // A path that exists is taken as written, so [ or * in its name is not read as a glob.
     // shortcut: a glob skips folders it can't read without a word, unlike a directory; walk globs by hand if that bites.
     const found = info?.isFile()
-      ? [normalize(pattern)]
+      ? [tidy(pattern)]
       : info?.isDirectory()
         ? markdownUnder(cwd, pattern)
         : await Array.fromAsync(glob(pattern, { cwd }));
     const matched = found.filter((file) => statOf(cwd, file)?.isFile()).sort();
     if (matched.length === 0) throw new UsageError(`no files match ${pattern}`);
     for (const file of matched) {
-      const real = realpathSync(resolve(cwd, file));
+      // .native asks the system; plain realpathSync drops "x/.." by name too.
+      const real = realpathSync.native(under(cwd, file));
       if (!files.has(real)) files.set(real, file);
     }
   }
