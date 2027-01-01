@@ -4,8 +4,10 @@ A small Markdown linter, written from scratch in JavaScript. It checks a
 handful of style rules, reports each problem with its file and line, and fixes
 the ones it safely can.
 
-> **Status: in development.** This README describes the planned v1 from the
-> [PRD](markdown-lint-prd.md); none of it works yet. Progress is tracked on the
+> **Status: in development.** Basic linting and `--fix` work and are ready to
+> try. This README describes the planned v1 from the
+> [PRD](markdown-lint-prd.md), and [some of it](#not-working-yet) isn't built
+> yet. Progress is tracked on the
 > [project board](https://github.com/users/stephennmiller/projects/5) and in
 > the [Tidemark v1 milestone](../../milestone/1).
 
@@ -64,6 +66,20 @@ overrides the defaults:
 ```json
 { "rules": { "line-length": false }, "lineLength": 100 }
 ```
+
+## Not working yet
+
+- **Options:** `--fix` is the only one so far. The others in the table above
+  stop with an "Unknown option" error.
+- **Configuration:** `.tidemark.json` is ignored, so every rule runs and the
+  line limit is always 80. Expect many `line-length` problems in files that
+  don't wrap their lines.
+- **Rules:** `list-marker` and `fence-language` aren't on `main` yet.
+- **Code fences that open on a list item's own line**, such as `` - ```sh ``,
+  aren't recognized. `--fix` can remove blank lines from the code inside them.
+- **Windows:** the tests don't pass there yet.
+
+`--fix` edits files in place, so try it on a copy or on files committed to Git.
 
 ## Development
 
