@@ -74,9 +74,10 @@ overrides the defaults:
 - **Configuration:** `.tidemark.json` is ignored, so every rule runs and the
   line limit is always 80. Expect many `line-length` problems in files that
   don't wrap their lines.
-- **Rules:** `list-marker` and `fence-language` aren't on `main` yet.
 - **Code fences that open on a list item's own line**, such as `` - ```sh ``,
-  aren't recognized. `--fix` can remove blank lines from the code inside them.
+  aren't recognized. `fence-language` reports their closing line as a fence
+  with no language, and `--fix` can change list markers and remove blank lines
+  in the code inside them.
 - **Windows:** the tests don't pass there yet.
 
 `--fix` edits files in place, so try it on a copy or on files committed to Git.
