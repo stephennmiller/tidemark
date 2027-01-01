@@ -73,8 +73,18 @@ test('fix leaves an empty item indented under a list item alone, as a lone - the
   }
 });
 
-test('fix still changes an empty item that is not under paragraph text', () => {
-  assert.equal(fix('- a\n*\n\n* \n'), '- a\n-\n\n- \n');
+test('fix leaves an empty item alone when it already underlines a heading, or when an empty item above it would become text', () => {
+  // 'Title\n-' is a heading that '*' would undo. In 'Text\n*\n*' the first '*'
+  // is paragraph text, so a '-' below it would underline 'Text\n*'.
+  for (const text of ['* a\n\nTitle\n-\n', '- a\n\nText\n*\n*\n']) {
+    assert.equal(fix(text), text, JSON.stringify(text));
+  }
+});
+
+test('fix changes an empty item only after a blank line, and still reports one right under a list item', () => {
+  const text = '- a\n*\n\n* \n';
+  assert.deepEqual(check(text).map((p) => p.line), [2, 4]);
+  assert.equal(fix(text), '- a\n*\n\n- \n');
 });
 
 test('fix on a file with one marker gives back the same text', () => {

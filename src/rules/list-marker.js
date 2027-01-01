@@ -2,7 +2,7 @@
 // first one: -, * or +. Ordered items, thematic breaks and lines in a code
 // fence are not list items. Fixable.
 const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-const LONE_DASH = /^[ \t]*-[ \t]*$/;
+const EMPTY_ITEM = /^[ \t]*[-*+][ \t]*$/;
 
 // The list items whose marker differs from the first one's, and that marker.
 function offenders(doc) {
@@ -30,13 +30,14 @@ export default {
     return doc.map((line, index) => {
       if (!lines.has(line)) return line;
       const content = line.content.slice(0, line.indent) + first + line.content.slice(line.indent + 1);
-      // Leave a line as it is when the new marker would change what it is:
-      // '* - -' is a list item but '- - -' is a thematic break, and a lone '-'
-      // under paragraph text underlines a heading. That text can be a list
-      // item's own: any indent under an item may reach into it, so such a line
-      // is left alone too, even when it is a sibling that would be safe to fix.
+      // Leave a line as it is when the new marker could change what it is:
+      // '* - -' is a list item but '- - -' is a thematic break. An empty item
+      // right under a non-blank line may already underline a heading, or may
+      // start to as a lone '-': the text above can be an item's own, or an
+      // earlier empty item that commonmark reads as paragraph text. Such a line
+      // is left alone, even when it would be safe to fix, and still reported.
       const prev = doc[index - 1]?.kind;
-      const underline = LONE_DASH.test(content) && (prev === 'text' || (prev === 'list-item' && line.indent > 0));
+      const underline = EMPTY_ITEM.test(content) && prev !== undefined && prev !== 'blank';
       return THEMATIC_BREAK.test(content) || underline ? line : { ...line, content };
     });
   },
