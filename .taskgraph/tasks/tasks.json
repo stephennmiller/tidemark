@@ -766,7 +766,7 @@
         "status": "deferred",
         "priority": "low",
         "dependencies": [],
-        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.",
+        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.\n<info added on 2027-01-02T16:06:43.703Z>\nStress test on 2027-01-02: this affects real files. In 8 of 2,500, --fix changed the \"-\" markers of YAML inside an HTML comment to \"*\".\n</info added on 2027-01-02T16:06:43.703Z>",
         "testStrategy": "Unit tests in test/parse.test.js: \"<!--\", \"# c\", \"- x\", \"-->\" are all tagged html-comment; a one-line comment followed by \"# h\" keeps the heading; \"<!--\" inside a fence stays code.",
         "acceptanceCriteria": [
           {
@@ -801,7 +801,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2026-12-10T05:34:17.499Z",
+        "updatedAt": "2027-01-02T16:06:43.706Z",
         "createdAt": "2026-12-07T20:00:31.278Z",
         "id": "11"
       },
@@ -1209,7 +1209,7 @@
         "status": "pending",
         "priority": "low",
         "dependencies": [],
-        "details": "Task 1 left bare \\r endings out of scope, so the parser keeps a lone CR in the line. Either have fixText in src/engine.js run the fixes again until the text stops changing, with a limit, or have blank-lines treat a last line that ends in \\r as one that becomes a \\r\\n line when it gets its ending.",
+        "details": "Task 1 left bare \\r endings out of scope, so the parser keeps a lone CR in the line. Either have fixText in src/engine.js run the fixes again until the text stops changing, with a limit, or have blank-lines treat a last line that ends in \\r as one that becomes a \\r\\n line when it gets its ending.\n<info added on 2027-01-02T16:06:43.596Z>\nStress test on 2027-01-02: this is not limited to the last line. \"a\\t\\r  \\nb\\n\" also needs two runs: trailing-space removes the spaces after the \\r, which then joins the \\n as a \\r\\n ending. So a fix in blank-lines alone is not enough.\n</info added on 2027-01-02T16:06:43.596Z>",
         "testStrategy": "A CLI --fix test on \"a\\n\\r\" and \"a \\r\" that a second --fix leaves the file unchanged, next to the existing second-run test.",
         "acceptanceCriteria": [
           {
@@ -1218,6 +1218,7 @@
           }
         ],
         "subtasks": [],
+        "updatedAt": "2027-01-02T16:06:43.600Z",
         "createdAt": "2027-01-02T00:18:53.103Z",
         "id": "26"
       },
@@ -1384,7 +1385,7 @@
         "dependencies": [
           "6"
         ],
-        "details": "Turn the recursion in itemParagraph into a loop that moves an offset along the line.",
+        "details": "Turn the recursion in itemParagraph into a loop that moves an offset along the line.\n<info added on 2027-01-02T16:06:43.479Z>\nStress test on 2027-01-02: 5,000 \"- \" markers on one line are enough to crash (4,000 pass), fewer than the 30,000 above. The run prints no problems for any file, and with --fix the files before the bad one are already rewritten.\n</info added on 2027-01-02T16:06:43.479Z>",
         "testStrategy": "A unit test that a line of 30,000 markers parses without an error.",
         "acceptanceCriteria": [
           {
@@ -1398,8 +1399,79 @@
           }
         },
         "subtasks": [],
+        "updatedAt": "2027-01-02T16:06:43.482Z",
         "createdAt": "2027-01-02T15:41:53.176Z",
         "id": "33"
+      },
+      {
+        "title": "Keep --fix from leaving a damaged file when it is interrupted",
+        "description": "Pressing Ctrl-C during --fix can leave a file that is neither the original nor the fixed version. In a stress test that interrupted --fix on copies of 2,500 real files, 1 of 71 runs left one such file. Its contents were not kept. The likely cause is that writeFileSync empties the file before it writes the new text, so stopping in between loses text.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [],
+        "details": "In bin/tidemark.js, write the fixed text to a temporary file in the same folder, then rename it over the original. Keep what writing in place keeps today: the file mode, and a symlink must stay a symlink, with its target rewritten. Remove the temporary file if the write fails. A file that cannot be written must still be reported, left as it was, and make the exit status 2.",
+        "testStrategy": "CLI tests: --fix keeps the file mode, --fix through a symlink rewrites the target and keeps the link, and a failed write leaves the original bytes and no temporary file. By hand: interrupt --fix on a large folder many times and check that every file is either the original or the fixed version.",
+        "acceptanceCriteria": [
+          {
+            "text": "An interrupted --fix leaves every file either as it was or fully fixed",
+            "checked": false
+          },
+          {
+            "text": "File mode and symlinks are kept",
+            "checked": false
+          },
+          {
+            "text": "No temporary file is left after a failed write",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T16:06:43.127Z",
+        "id": "34"
+      },
+      {
+        "title": "Keep blank lines inside indented code blocks",
+        "description": "--fix removes blank lines from indented code: \"    a\\n\\n\\n    b\\n\" becomes \"    a\\n\\n    b\\n\", though CommonMark reads all of it as one code block holding two blank lines. blank-lines leaves code in fences alone, but parse.js tags indented code as text. In a stress test on 5,000 files this changed code in 388 generated files of 700 in one group, and in none of the 2,500 real files. The README does not list it as a gap.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "src/rules/blank-lines.js skips only lines tagged code, and tag() in src/parse.js returns text for a line indented 4 or more columns past the margin. Blank lines between two indented code lines of the same block should be neither reported nor removed. An indented line that continues a paragraph is not code, and blank lines after the last code line are not part of the block.",
+        "testStrategy": "Tests in test/rules for \"    a\\n\\n\\n    b\\n\" and the same inside a list item: nothing reported, and --fix changes nothing. Blank lines between indented code and a paragraph are still reported and fixed.",
+        "acceptanceCriteria": [
+          {
+            "text": "--fix leaves \"    a\\n\\n\\n    b\\n\" unchanged",
+            "checked": false
+          },
+          {
+            "text": "Double blank lines after an indented code block are still fixed",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T16:06:43.268Z",
+        "id": "35"
+      },
+      {
+        "title": "Decide whether --fix may remove hard line breaks",
+        "description": "Two or more spaces at the end of a line of a paragraph are a hard line break in Markdown, and --fix removes them: \"one  \\ntwo\\n\" becomes \"one\\ntwo\\n\", so the two lines are joined when rendered. In a stress test, --fix removed 587 line breaks from 40 of 2,500 real files. This is what the PRD asks for (acceptance criterion 4), so it needs a decision, not only a fix.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "Options: keep the rule as it is and say so in the README; report such a line but leave it alone with --fix; or have --fix replace the spaces with a backslash, which is also a hard line break. Spaces at the end of a paragraph, in a heading or in code are not a line break and can still be removed. If the behavior changes, update acceptance criterion 4 in markdown-lint-prd.md. Code is in src/rules/trailing-space.js.",
+        "testStrategy": "If the behavior changes: tests in test/rules for a break inside a paragraph, at the end of a paragraph, in a heading and in a fence. If it stays: the README says that --fix removes hard line breaks.",
+        "acceptanceCriteria": [
+          {
+            "text": "The decision is recorded in the PRD or the README",
+            "checked": false
+          },
+          {
+            "text": "The tests match the decision",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T16:06:43.378Z",
+        "id": "36"
       }
     ],
     "metadata": {
@@ -1425,7 +1497,7 @@
       "tags": [
         "master"
       ],
-      "highestId": 33
+      "highestId": 36
     }
   }
 }
