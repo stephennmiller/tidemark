@@ -2,10 +2,16 @@
 # GitHub release. Started by hand from the Actions tab, on main only.
 #
 # Nothing can be published while package.json says "private": true. Before the
-# first release: choose a package name you own on npm, set the version, remove
-# "private", and add this repository and release.yml as a trusted publisher in
-# the package's npm settings, allowing npm publish. That link expires if it
-# isn't used within 2 days.
+# first release:
+# 1. Check that the environment npm exists under Settings > Environments, with
+#    a required reviewer and deployments limited to main. Without it, GitHub
+#    creates npm with no protection and publishes at once.
+# 2. Choose a package name you own, and publish a 0.0.0 placeholder by hand: npm
+#    adds a trusted publisher only to a package that exists.
+# 3. Set the version and remove "private".
+# 4. Add this repository and release.yml as a trusted publisher in the package's
+#    npm settings, allowing npm publish. That link expires if it isn't used
+#    within 2 days.
 #
 # Fill in the trusted publisher's environment name as npm, though npm calls it
 # optional. Left blank, anyone who can push a branch could publish from it
@@ -46,11 +52,24 @@ jobs:
             echo "::error::$tag already exists; change the version in package.json"
             exit 1
           fi
+          # The same commit is fine: that is a re-run after publishing worked and tagging failed.
+          published="$(npm view "$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')" gitHead 2>/dev/null || true)"
+          if [ -n "$published" ] && [ "$published" != "$GITHUB_SHA" ]; then
+            echo "::error::this version is already on npm from $published; change the version in package.json"
+            exit 1
+          fi
       - run: npm test
+      # A package without its rules would pass any file, so lint one with a known problem.
       - name: Install the package and run its command
         run: |
           npm install --global "./$(npm pack --silent)"
-          tidemark README.md
+          printf '# Title\n\nText \n' > "$RUNNER_TEMP/smoke.md"
+          status=0
+          tidemark "$RUNNER_TEMP/smoke.md" || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::the installed tidemark exited $status on a trailing space, not 1"
+            exit 1
+          fi
 
   publish:
     needs: check
