@@ -6,7 +6,8 @@ const LIST_ITEM = /^([ \t]*)([-*+])(?:[ \t]|$)/;
 const ORDERED_ITEM = /^[ \t]*\d{1,9}[.)](?:[ \t]|$)/;
 const ITEM_PREFIX = /^([ \t]*(?:[-*+]|\d{1,9}[.)]))[ \t]*/;
 const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
+// The s flag lets the info string hold a stray CR, U+2028 or U+2029.
+const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/s;
 
 // Columns that text takes up, with a tab stop every 4 columns as in CommonMark.
 function width(text) {

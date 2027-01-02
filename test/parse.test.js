@@ -171,3 +171,12 @@ test('a file with Windows line endings is tagged the same and keeps its \\r\\n e
   assert.equal(lines[4].info, 'js');
   assert.equal(rejoin(lines), text);
 });
+
+// A lone CR or a Unicode line separator does not end a line here, and "." in a
+// regex does not match one, so a fence line holding one must still be a fence.
+test('a fence line holding a stray CR or U+2028 or U+2029 still opens and closes its fence', () => {
+  for (const stray of ['\r', '\u2028', '\u2029']) {
+    const text = `\`\`\`js${stray}\nx\n\n\n\`\`\`${stray}\n# h\n`;
+    assert.deepEqual(kinds(text), ['fence-open', 'code', 'code', 'code', 'fence-close', 'heading'], JSON.stringify(stray));
+  }
+});
