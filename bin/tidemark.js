@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // The command line: node bin/tidemark.js [options] <path-or-glob>...
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
