@@ -1095,7 +1095,7 @@
         "status": "pending",
         "priority": "high",
         "dependencies": [],
-        "details": "In src/files.js, findFiles hands a pattern that is not an existing path to fs.glob(pattern, { cwd }), which normalizes it. One way: split the pattern after its last .. segment, resolve that prefix with realpathSync.native, glob the rest from there, and return the results under the prefix as typed. A simpler way: make a glob with a .. segment a usage error. Either way, --fix must never write a file outside what the system means by the pattern.",
+        "details": "In src/files.js, findFiles hands a pattern that is not an existing path to fs.glob(pattern, { cwd }), which normalizes it. One way: split the pattern after its last .. segment, resolve that prefix with realpathSync.native, glob the rest from there, and return the results under the prefix as typed. A simpler way: make a glob with a .. segment a usage error. Either way, --fix must never write a file outside what the system means by the pattern.\n<info added on 2027-01-02T16:28:53.494Z>\nCorrection from the review of #34: do not make every glob with a .. segment a usage error. That would also reject ../docs/*.md, which works today and has no symlink in it. Limit that option to a .. that comes after a folder name, as in q/link/../*.md, or drop it. Extra criterion: ../docs/*.md matches the same files as before.\n</info added on 2027-01-02T16:28:53.494Z>",
         "testStrategy": "A test in test/files.test.js with the symlink layout of the #33 test: the glob other/link/../*.md gives real/x.md, named as typed, or a usage error, and never other/x.md. Skip it where symlinks cannot be made (task 16).",
         "acceptanceCriteria": [
           {
@@ -1112,6 +1112,7 @@
           }
         ],
         "subtasks": [],
+        "updatedAt": "2027-01-02T16:28:53.499Z",
         "createdAt": "2027-01-02T00:18:44.895Z",
         "id": "21"
       },
@@ -1121,7 +1122,7 @@
         "status": "pending",
         "priority": "high",
         "dependencies": [],
-        "details": "Let the info string take any character, for example with ([^]*) or the s flag, and keep trimming it, so \"```\\r\" is a fence with no info string and closes an open fence as \"```\" does. Task 1 left bare \\r line endings out of scope, since the PRD names \\n and \\r\\n only, so a lone CR stays part of the line; this only stops it from hiding a fence. Check the other patterns in parse.js for the same problem with . or $.",
+        "details": "Let the info string take any character, for example with ([^]*) or the s flag, and keep trimming it, so \"```\\r\" is a fence with no info string and closes an open fence as \"```\" does. Task 1 left bare \\r line endings out of scope, since the PRD names \\n and \\r\\n only, so a lone CR stays part of the line; this only stops it from hiding a fence. Check the other patterns in parse.js for the same problem with . or $.\n<info added on 2027-01-02T16:28:53.645Z>\nCorrection from the review of #34: do not use the s flag or ([^]*) as suggested above. #38, which fixes this task, tried the s flag first, and --fix then deleted blank lines from code in two cases that main leaves alone. #38 allows U+2028 and U+2029 in the info string of an opening fence, and a lone CR only at the end of a fence line. Mark this task done when #38 merges.\n</info added on 2027-01-02T16:28:53.645Z>",
         "testStrategy": "Unit tests in test/parse.test.js for both fence lines, opening and closing, and a CLI --fix test that the blank lines inside such a fence are kept.",
         "acceptanceCriteria": [
           {
@@ -1138,6 +1139,7 @@
           }
         ],
         "subtasks": [],
+        "updatedAt": "2027-01-02T16:28:53.650Z",
         "createdAt": "2027-01-02T00:18:46.557Z",
         "id": "22"
       },
@@ -1209,7 +1211,7 @@
         "status": "pending",
         "priority": "low",
         "dependencies": [],
-        "details": "Task 1 left bare \\r endings out of scope, so the parser keeps a lone CR in the line. Either have fixText in src/engine.js run the fixes again until the text stops changing, with a limit, or have blank-lines treat a last line that ends in \\r as one that becomes a \\r\\n line when it gets its ending.\n<info added on 2027-01-02T16:06:43.596Z>\nStress test on 2027-01-02: this is not limited to the last line. \"a\\t\\r  \\nb\\n\" also needs two runs: trailing-space removes the spaces after the \\r, which then joins the \\n as a \\r\\n ending. So a fix in blank-lines alone is not enough.\n</info added on 2027-01-02T16:06:43.596Z>",
+        "details": "Task 1 left bare \\r endings out of scope, so the parser keeps a lone CR in the line. Either have fixText in src/engine.js run the fixes again until the text stops changing, with a limit, or have blank-lines treat a last line that ends in \\r as one that becomes a \\r\\n line when it gets its ending.\n<info added on 2027-01-02T16:06:43.596Z>\nStress test on 2027-01-02: this is not limited to the last line. \"a\\t\\r  \\nb\\n\" also needs two runs: trailing-space removes the spaces after the \\r, which then joins the \\n as a \\r\\n ending. So a fix in blank-lines alone is not enough.\n</info added on 2027-01-02T16:06:43.596Z>\n<info added on 2027-01-02T16:28:53.741Z>\nCorrection from the review of #34: \"a \\r\" does not show this bug. One --fix writes \"a\\r\\n\" and a second changes nothing, so a test using it passes before any fix. Use \"a\\n \\r\" instead, here and in the test strategy and the acceptance criterion: the first run writes \"a\\n\\r\\n\" and the second writes \"a\\n\".\n</info added on 2027-01-02T16:28:53.741Z>",
         "testStrategy": "A CLI --fix test on \"a\\n\\r\" and \"a \\r\" that a second --fix leaves the file unchanged, next to the existing second-run test.",
         "acceptanceCriteria": [
           {
@@ -1218,7 +1220,7 @@
           }
         ],
         "subtasks": [],
-        "updatedAt": "2027-01-02T16:06:43.600Z",
+        "updatedAt": "2027-01-02T16:28:53.745Z",
         "createdAt": "2027-01-02T00:18:53.103Z",
         "id": "26"
       },
