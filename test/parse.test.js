@@ -237,3 +237,8 @@ test('a file with Windows line endings is tagged the same and keeps its \\r\\n e
   assert.equal(lines[4].info, 'js');
   assert.equal(rejoin(lines), text);
 });
+
+// CommonMark reads the last line as more of 'y': it is indented into that item.
+test('a numbered line less indented than the open item ends that item and starts its own', () => {
+  assert.deepEqual(kinds('1. x\n  2. y\n    -\n'), ['text', 'text', 'text']);
+});
