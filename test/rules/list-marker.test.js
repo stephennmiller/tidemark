@@ -80,14 +80,26 @@ test('an empty item after a thematic break, or under text inside a list item, is
   assert.deepEqual(check('+ a\n    code\n*\n').map((p) => p.line), [3]);
 });
 
-test('fix leaves an empty item indented under a list item alone, as a lone - there would underline the item\'s text', () => {
+test('an empty item indented into a list item\'s own text is text, so it is neither reported nor fixed', () => {
   // '- a\n  -' is an item holding a setext heading, and a tab reaches into a
   // nested item's text as well as spaces do.
-  for (const text of ['- a\n  *\n', '- a\n  - b\n    +\n', '- a\n  - b\n\t+\n']) {
-    const last = text.split('\n').length - 1;
-    assert.deepEqual(check(text).map((p) => p.line), [last], JSON.stringify(text));
+  for (const text of ['- a\n  *\n', '- a\n  - b\n    +\n', '- a\n  - b\n\t+\n', '- a\nlazy\n  *\n']) {
+    assert.deepEqual(check(text), [], JSON.stringify(text));
     assert.equal(fix(text), text, JSON.stringify(text));
   }
+});
+
+test('the first marker is the first real item\'s, however the paragraph above it goes on or ends', () => {
+  // The '*' is paragraph text in the first three, and a real empty item, after
+  // a heading or a block quote, in the last three, so '- a' is reported there.
+  for (const text of ['Text\n  more\n*\n\n- a\n', 'Text\n2. foo\n*\n\n- a\n', ' Intro\n*\n\n- a\n- b\n']) {
+    assert.deepEqual(check(text), [], JSON.stringify(text));
+    assert.equal(fix(text), text, JSON.stringify(text));
+  }
+  for (const [text, line] of [['Title\n===\n*\n\n- a\n* b\n', 5], ['Title\n-\n*\n\n- a\n', 5], ['> q\n*\n\n- a\n* b\n', 4]]) {
+    assert.deepEqual(check(text).map((p) => p.line), [line], JSON.stringify(text));
+  }
+  assert.equal(fix('Title\n===\n*\n\n- a\n* b\n'), 'Title\n===\n*\n\n* a\n* b\n');
 });
 
 test('an empty item that underlines a heading, or follows one that is paragraph text, is neither reported nor fixed', () => {
@@ -99,10 +111,23 @@ test('an empty item that underlines a heading, or follows one that is paragraph 
   }
 });
 
-test('fix changes an empty item only after a blank line, and still reports one right under a list item', () => {
-  const text = '- a\n*\n\n* \n';
-  assert.deepEqual(check(text).map((p) => p.line), [2, 4]);
-  assert.equal(fix(text), '- a\n*\n\n- \n');
+test('fix changes an empty item under a blank line or an item with text, and only reports one under other lines', () => {
+  // A - under a list item starts an item, not a heading underline.
+  assert.equal(fix('- a\n*\n\n* \n'), '- a\n-\n\n- \n');
+  assert.equal(fix('- a\n\n* b\n*\n'), '- a\n\n- b\n-\n');
+  // 'lazy' continues the - item's text, so the '*' starts a new list.
+  const text = '- a\nlazy\n*\n';
+  assert.deepEqual(check(text).map((p) => p.line), [3]);
+  assert.equal(fix(text), text);
+});
+
+test('fix never turns paragraph text under an item that holds a heading into a heading', () => {
+  // 'Some text\n*\n*' is one paragraph outside the list, so nothing is reported;
+  // a - on the last line would make it a heading.
+  for (const text of ['- # Title\nSome text\n*\n*\n', '- # h\nText\n    ```\nfoo\n    ```\n*\n']) {
+    assert.deepEqual(check(text), [], JSON.stringify(text));
+    assert.equal(fix(text), text, JSON.stringify(text));
+  }
 });
 
 test('fix on a file with one marker gives back the same text', () => {

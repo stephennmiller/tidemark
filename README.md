@@ -78,6 +78,10 @@ overrides the defaults:
   aren't recognized. `fence-language` reports their closing line as a fence
   with no language, and `--fix` can change list markers and remove blank lines
   in the code inside them.
+- **HTML blocks and front matter**, such as a `<pre>` block, an HTML comment or
+  YAML between `---` lines at the top of a file, are read as Markdown. A `- a`
+  line in them counts as a list item, so it can set the marker for the whole
+  file, and `--fix` can change its marker.
 - **Windows:** the tests don't pass there yet.
 
 `--fix` edits files in place, so try it on a copy or on files committed to Git.

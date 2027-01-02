@@ -55,6 +55,72 @@ test('lines that only look like list items are text', () => {
   assert.deepEqual(kinds('-dash\n1. ordered\n* * *\n- - -\n---'), ['text', 'text', 'text', 'text', 'text']);
 });
 
+test('an empty item right under paragraph text is text, as it cannot interrupt the paragraph', () => {
+  // 'Title\n-' is a setext heading, and 'Text\n*\n  +' is one paragraph.
+  assert.deepEqual(kinds('Title\n-'), ['text', 'text']);
+  assert.deepEqual(kinds('Text\n*\n  +   \n\n*'), ['text', 'text', 'text', 'blank', 'list-item']);
+  assert.deepEqual(kinds('﻿Text\n*'), ['text', 'text']);
+});
+
+test('a paragraph goes on through indented lines and numbered lines that cannot start a list', () => {
+  // Only '1.' with text can interrupt a paragraph, so '2. foo' and an empty
+  // '1.' are more of it, and so is the '*' after them.
+  assert.deepEqual(kinds(' Intro\n*'), ['text', 'text']);
+  assert.deepEqual(kinds('Text\n  more\n*'), ['text', 'text', 'text']);
+  assert.deepEqual(kinds('Text\n2. foo\n*'), ['text', 'text', 'text']);
+  assert.deepEqual(kinds('Text\n1.\n*'), ['text', 'text', 'text']);
+  assert.deepEqual(kinds('Text\n1. one\n*'), ['text', 'text', 'list-item']);
+});
+
+test('an empty item indented into a list item\'s own text is text too', () => {
+  // '- a\n  -' is an item holding a setext heading, and a tab reaches into a
+  // nested item's text as well as spaces do. An unindented line continues the
+  // item's text, so the list is still open below it.
+  assert.deepEqual(kinds('- a\n  *'), ['list-item', 'text']);
+  assert.deepEqual(kinds('- a\n  -'), ['list-item', 'text']);
+  assert.deepEqual(kinds('- a\n  - b\n    +'), ['list-item', 'list-item', 'text']);
+  assert.deepEqual(kinds('- a\n  - b\n\t+'), ['list-item', 'list-item', 'text']);
+  assert.deepEqual(kinds('- a\n\n  Text\n  *'), ['list-item', 'blank', 'text', 'text']);
+  assert.deepEqual(kinds('- a\nlazy\n  *'), ['list-item', 'text', 'text']);
+});
+
+test('an empty item is a list item once the paragraph above it has ended or is not in its container', () => {
+  // A setext underline, a block quote, a thematic break or a heading ends the
+  // text before it. In '- a\n*' and '- a\nlazy\n*' the paragraph is in the
+  // - item, which the unindented '*' is not in, so it starts a new list.
+  assert.deepEqual(kinds('Title\n===\n*'), ['text', 'text', 'list-item']);
+  assert.deepEqual(kinds('Title\n-\n*'), ['text', 'text', 'list-item']);
+  assert.deepEqual(kinds('> q\n*'), ['text', 'list-item']);
+  assert.deepEqual(kinds('---\n*'), ['text', 'list-item']);
+  assert.deepEqual(kinds('# h\n*'), ['heading', 'list-item']);
+  assert.deepEqual(kinds('Text\n- b'), ['text', 'list-item']);
+  assert.deepEqual(kinds('1. one\n*'), ['text', 'list-item']);
+  assert.deepEqual(kinds('- a\n*'), ['list-item', 'list-item']);
+  assert.deepEqual(kinds('- a\n *'), ['list-item', 'list-item']);
+  assert.deepEqual(kinds('- a\nlazy\n*'), ['list-item', 'text', 'list-item']);
+  assert.deepEqual(kinds('- a\n  - b\n  *'), ['list-item', 'list-item', 'list-item']);
+  assert.deepEqual(kinds('+ a\n    code\n*'), ['list-item', 'text', 'list-item']);
+  assert.deepEqual(kinds('Text\n<!-- c -->\n*'), ['text', 'text', 'list-item']);
+});
+
+test('a list item holding a heading, a thematic break, a block quote or indented code leaves no text open', () => {
+  // So the line below '- # Title' starts a paragraph outside the list, and an
+  // item indented under '- # h' is a real one.
+  assert.deepEqual(kinds('- # Title\nSome text\n*\n*'), ['list-item', 'text', 'text', 'text']);
+  assert.deepEqual(kinds('- # h\n  *'), ['list-item', 'list-item']);
+  assert.deepEqual(kinds('- ***\n  *'), ['list-item', 'list-item']);
+  assert.deepEqual(kinds('- > q\n   *'), ['list-item', 'list-item']);
+  assert.deepEqual(kinds('-     code\nText\n    ```'), ['list-item', 'text', 'text']);
+});
+
+test('a list item ends at a line not indented into it, and an empty one at a blank line', () => {
+  // '  text' is in the - a item, not the - b one, and '    + x' is indented
+  // code once the empty item has ended. A '>' line starts a new block quote.
+  assert.deepEqual(kinds('- a\n  - b\n\n  text\n  *'), ['list-item', 'list-item', 'blank', 'text', 'text']);
+  assert.deepEqual(kinds('-\n\n    + x'), ['list-item', 'blank', 'text']);
+  assert.deepEqual(kinds('- > q\n> q\n    +'), ['list-item', 'text', 'text']);
+});
+
 test('fences open with backticks or tildes and keep their info string', () => {
   assert.deepEqual(first('```js'), { content: '```js', ending: '', kind: 'fence-open', fence: '```', info: 'js' });
   assert.deepEqual(first('~~~~'), { content: '~~~~', ending: '', kind: 'fence-open', fence: '~~~~', info: '' });
