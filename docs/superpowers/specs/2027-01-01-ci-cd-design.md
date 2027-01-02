@@ -42,7 +42,10 @@ environment. `package.json` gets what an installed command needs: `bin`,
 
 ## Before the first release
 
-Done by the maintainer, not by these pull requests:
+Pull request 2 waits for the first step. The rest is the maintainer's to do.
 
-1. Link the repository as a trusted publisher in the npm package settings.
+1. Choose the package name. `tidemark` on npm belongs to the account `ashotp`,
+   so it needs that owner's agreement, or another name such as a scoped one.
 2. Set the version and remove `"private": true`.
+3. Link the repository as a trusted publisher on npm, just before releasing:
+   a new link expires unless it is used within 2 days.
