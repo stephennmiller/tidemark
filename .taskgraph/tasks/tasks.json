@@ -766,7 +766,7 @@
         "status": "deferred",
         "priority": "low",
         "dependencies": [],
-        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.\n<info added on 2027-01-02T16:06:43.703Z>\nStress test on 2027-01-02: this affects real files. In 8 of 2,500, --fix changed the \"-\" markers of YAML inside an HTML comment to \"*\".\n</info added on 2027-01-02T16:06:43.703Z>",
+        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.",
         "testStrategy": "Unit tests in test/parse.test.js: \"<!--\", \"# c\", \"- x\", \"-->\" are all tagged html-comment; a one-line comment followed by \"# h\" keeps the heading; \"<!--\" inside a fence stays code.",
         "acceptanceCriteria": [
           {
@@ -801,7 +801,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2027-01-02T16:06:43.706Z",
+        "updatedAt": "2026-12-10T05:34:17.499Z",
         "createdAt": "2026-12-07T20:00:31.278Z",
         "id": "11"
       },
