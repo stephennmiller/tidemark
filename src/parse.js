@@ -69,39 +69,51 @@ export function parseDocument(text) {
     // an empty item indented into that item: in '- a\n  *' the * is text, but in
     // '- a\n*' it starts a new list.
     const before = paragraph;
-    // The line is in the open paragraph's own container, so only a block that
-    // can interrupt a paragraph starts here.
-    const inParagraph = before === 'top' || (before === 'item' && margin > 0 && margin === items.at(-1));
+    const inParagraph = isInParagraph(before, margin, items);
     if (inParagraph && line.kind === 'list-item' && EMPTY_ITEM.test(body)) {
       line = { content, ending, kind: 'text' };
       // A lone - underlines the paragraph, which ends it; a * or + continues it.
       paragraph = LONE_DASH.test(body) ? null : before;
     } else paragraph = paragraphAfter(before, line, body, indent - margin, margin > 0, inParagraph);
-    // A line that continues the text of a list item, or of a block quote, even
-    // unindented, does not end the list. A '>' line starts a new block quote.
-    const lazy = (before === 'item' || before === 'quote') && paragraph === before && line.kind === 'text'
-      && !BLOCK_QUOTE.test(body);
-    // Under paragraph text, '2. two' or an empty '1.' is more of the paragraph.
-    const ordered = line.kind === 'text' && indent - margin < 4 && ORDERED_ITEM.test(body)
-      && (!inParagraph || INTERRUPTING_ORDERED_ITEM.test(body));
+    const lazy = paragraph === before && continuesItemOrQuote(before, line, body);
+    const ordered = startsOrderedItem(line, body, indent - margin, inParagraph);
     if (line.kind === 'list-item') line.indent += bom;
     if (line.kind === 'fence-open') openFence = { fence: line.fence, margin };
     if (line.kind === 'fence-close') openFence = null;
-    if (line.kind === 'blank') {
-      // An item that starts empty ends at a blank line.
-      if (startedEmpty) items.pop();
-    } else if (line.kind === 'list-item' || ordered) {
-      while (items.at(-1) > indent) items.pop();
-      items.push(contentColumn(body));
-    } else if (line.kind !== 'code' && line.kind !== 'fence-close' && !lazy) {
-      // Any other line ends the items it is not indented into.
-      if (/^\S/.test(body)) items.length = 0;
-      else while (items.at(-1) > indent) items.pop();
-    }
-    startedEmpty = (line.kind === 'list-item' && EMPTY_ITEM.test(body)) || (ordered && EMPTY_ORDERED_ITEM.test(body));
+    const startsItem = line.kind === 'list-item' || ordered;
+    updateItems(items, line, body, indent, startsItem, lazy, startedEmpty);
+    startedEmpty = startsItem && (EMPTY_ITEM.test(body) || EMPTY_ORDERED_ITEM.test(body));
     lines.push(line);
   }
   return lines;
+}
+
+// Whether a line is in the open paragraph's own container, so that only a block
+// that can interrupt a paragraph starts there.
+function isInParagraph(before, margin, items) {
+  return before === 'top' || (before === 'item' && margin > 0 && margin === items.at(-1));
+}
+
+// A line that continues the text of a list item, or of a block quote, even
+// unindented, does not end the list. A '>' line starts a new block quote.
+function continuesItemOrQuote(before, line, body) {
+  return (before === 'item' || before === 'quote') && line.kind === 'text' && !BLOCK_QUOTE.test(body);
+}
+
+// Under paragraph text, '2. two' or an empty '1.' is more of the paragraph.
+function startsOrderedItem(line, body, relativeIndent, inParagraph) {
+  return line.kind === 'text' && relativeIndent < 4 && ORDERED_ITEM.test(body)
+    && (!inParagraph || INTERRUPTING_ORDERED_ITEM.test(body));
+}
+
+// Ends the open list items that a line is not indented into, and opens the one
+// it starts. items is changed in place.
+function updateItems(items, line, body, indent, startsItem, lazy, startedEmpty) {
+  // An item that starts empty ends at a blank line.
+  if (line.kind === 'blank' && startedEmpty) items.pop();
+  if (['blank', 'code', 'fence-close'].includes(line.kind) || (lazy && !startsItem)) return;
+  while (items.at(-1) > indent) items.pop();
+  if (startsItem) items.push(contentColumn(body));
 }
 
 // The paragraph a line leaves open for the next one: 'top' for one outside any
