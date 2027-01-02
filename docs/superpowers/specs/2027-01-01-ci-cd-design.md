@@ -9,7 +9,9 @@ without publishing anything yet.
 ## Goals
 
 - Test on Node 24 as well as Node 22.
-- Lint this README with tidemark itself on every pull request.
+- Test on macOS and Windows as well as Linux. Windows fails until task 16 is
+  done, without failing the workflow run.
+- Lint the README and `docs/` with tidemark itself on every pull request.
 - Have a release workflow ready for v1, started by hand from `main`.
 
 ## Non-goals
@@ -17,7 +19,6 @@ without publishing anything yet.
 - Publishing to npm now. `"private": true` stays in `package.json`, so npm
   refuses to publish until it is removed.
 - Publishing on every merge, automatic version bumps, coverage, a code linter.
-- A Windows job. It would fail until task 16 is done, and belongs there.
 
 ## Approaches
 
@@ -31,7 +32,8 @@ without publishing anything yet.
 
 **Pull request 1, checks.** In `ci.yml`, the job `test` keeps its name and
 Node version, because the `main` ruleset requires that check. It gains a step
-that runs tidemark on `README.md`. A second job runs the tests on Node 24.
+that runs tidemark on `README.md` and `docs/`. A second job runs the tests on
+Node 24, and a third runs them on macOS and Windows with Node 22.
 
 **Pull request 2, releases.** A new `release.yml`, started by hand, that only
 runs on `main`. It runs the tests, publishes to npm with trusted publishing
