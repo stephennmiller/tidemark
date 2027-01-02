@@ -1087,6 +1087,156 @@
         "subtasks": [],
         "createdAt": "2026-12-25T14:43:10.273Z",
         "id": "20"
+      },
+      {
+        "title": "Keep --fix from writing another file through a quoted glob with .. after a symlink",
+        "description": "A quoted glob such as 'q/link/../*.md', where q/link is a symlinked folder, still matches the files in q/, because fs.glob drops the .. by name. The system reads q/link/.. as the parent of the link's target, so the files found are not the ones the glob names, and --fix rewrites them. #33 fixed this for paths and directories, not for globs. Found by the fuzz run in #33.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [],
+        "details": "In src/files.js, findFiles hands a pattern that is not an existing path to fs.glob(pattern, { cwd }), which normalizes it. One way: split the pattern after its last .. segment, resolve that prefix with realpathSync.native, glob the rest from there, and return the results under the prefix as typed. A simpler way: make a glob with a .. segment a usage error. Either way, --fix must never write a file outside what the system means by the pattern.",
+        "testStrategy": "A test in test/files.test.js with the symlink layout of the #33 test: the glob other/link/../*.md gives real/x.md, named as typed, or a usage error, and never other/x.md. Skip it where symlinks cannot be made (task 16).",
+        "acceptanceCriteria": [
+          {
+            "text": "\"other/link/../*.md\" never matches other/x.md when other/link points into real/",
+            "checked": false
+          },
+          {
+            "text": "--fix with that glob leaves other/x.md unchanged",
+            "checked": false
+          },
+          {
+            "text": "A glob with no .. segment matches the same files as before",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:44.895Z",
+        "id": "21"
+      },
+      {
+        "title": "Recognize a fence line that holds U+2028 or ends in a lone CR",
+        "description": "The FENCE pattern in src/parse.js ends in (.*)$, and . does not match \\r, U+2028 or U+2029. So a fence line such as \"```a\" followed by U+2028, or \"```\" followed by a lone CR (as in \"```\\r\\r\\n\"), is tagged text. The code after it is read as Markdown, and --fix rewrites it: blank-lines removes blank lines from the code. Found by the fuzz run in #33 and reproduced on main.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [],
+        "details": "Let the info string take any character, for example with ([^]*) or the s flag, and keep trimming it, so \"```\\r\" is a fence with no info string and closes an open fence as \"```\" does. Task 1 left bare \\r line endings out of scope, since the PRD names \\n and \\r\\n only, so a lone CR stays part of the line; this only stops it from hiding a fence. Check the other patterns in parse.js for the same problem with . or $.",
+        "testStrategy": "Unit tests in test/parse.test.js for both fence lines, opening and closing, and a CLI --fix test that the blank lines inside such a fence are kept.",
+        "acceptanceCriteria": [
+          {
+            "text": "\"```a\" followed by U+2028 opens a fence whose info string is \"a\"",
+            "checked": false
+          },
+          {
+            "text": "\"```\" followed by a lone CR opens a fence, and closes an open one",
+            "checked": false
+          },
+          {
+            "text": "--fix leaves the blank lines inside such a fence unchanged",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:46.557Z",
+        "id": "22"
+      },
+      {
+        "title": "Exit quietly when the output pipe closes early",
+        "description": "node bin/tidemark.js big.md | head -1 crashes with an uncaught \"Error: EPIPE: broken pipe, write\" and a stack trace once head exits, because nothing handles the error event on process.stdout. Found by the fuzz run in #33 and reproduced on main.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "In bin/tidemark.js, handle EPIPE on process.stdout and process.stderr by stopping without a stack trace, as other command-line tools do. Decide which exit status that run gets.",
+        "testStrategy": "A CLI test that runs tidemark on a file with many problems, reads one line of its stdout, closes the pipe, and checks that stderr holds no stack trace.",
+        "acceptanceCriteria": [
+          {
+            "text": "Piping the output of a file with many problems to head -1 prints one line and no stack trace",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:48.289Z",
+        "id": "23"
+      },
+      {
+        "title": "Check trailing spaces in linear time",
+        "description": "trailing-space tests each line with /[ \\t]+$/, which starts again at every space of a run that does not reach the end of the line, so a long run of spaces inside a line takes quadratic time: 20,000 spaces took 0.7 s and 40,000 took 2.6 s on Windows, and the fuzz run in #33 saw 16 s for 200,000. Bears on the speed target in task 8.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "In src/rules/trailing-space.js, find the trailing spaces and tabs by walking back from the end of the line, or with a pattern that cannot backtrack, in both check and fix. Keep the column as it is now; task 17 changes how it is counted.",
+        "testStrategy": "A unit test next to the existing trailing-space tests that a line of 200,000 spaces between two letters is checked and fixed in well under a second.",
+        "acceptanceCriteria": [
+          {
+            "text": "A line holding 200,000 spaces between two letters is checked and fixed in under a second",
+            "checked": false
+          },
+          {
+            "text": "trailing-space reports and fixes the same lines and columns as before",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:49.934Z",
+        "id": "24"
+      },
+      {
+        "title": "Skip a looping symlink instead of stopping a directory run",
+        "description": "In a directory d holding a.md and l.md, a symlink to itself, node bin/tidemark.js d stops with \"cannot read d/l.md (ELOOP)\" and exit 2, and a.md is not linted. The README says an unreadable file is skipped and the others are still linted. Found by the fuzz run in #33.",
+        "status": "pending",
+        "priority": "low",
+        "dependencies": [],
+        "details": "In src/files.js, statOf throws a UsageError for any error but ENOENT and ENOTDIR, so the loop stops findFiles. For a file found under a directory, pass it on so bin/tidemark.js reports it on stderr and goes on, as it does for a file it cannot read. realpathSync.native throws ELOOP too, so the key that stops a file being linted twice needs a fallback. A loop named on the command line can stay an error.",
+        "testStrategy": "A CLI test with a symlink to itself next to a Markdown file with a problem: the other file is still reported, stderr names the loop, and the run exits 2. Skip it where symlinks cannot be made (task 16).",
+        "acceptanceCriteria": [
+          {
+            "text": "A directory run that meets a looping symlink still lints the other files",
+            "checked": false
+          },
+          {
+            "text": "The looping symlink is reported on stderr and the run exits 2",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:51.488Z",
+        "id": "25"
+      },
+      {
+        "title": "Make --fix finish in one run when the last line ends in a lone CR",
+        "description": "--fix on \"a\\n\\r\" writes \"a\\n\\r\\n\", and a second --fix writes \"a\\n\". The last line is \"\\r\" with no ending; blank-lines gives it a \"\\n\" ending, which joins the \\r into a \\r\\n ending, so the line only reads as blank on the next run. \"a \\r\" needs two runs the same way, through trailing-space. Task 4 requires a second --fix to change nothing. Found by the fuzz run in #33 and reproduced on main.",
+        "status": "pending",
+        "priority": "low",
+        "dependencies": [],
+        "details": "Task 1 left bare \\r endings out of scope, so the parser keeps a lone CR in the line. Either have fixText in src/engine.js run the fixes again until the text stops changing, with a limit, or have blank-lines treat a last line that ends in \\r as one that becomes a \\r\\n line when it gets its ending.",
+        "testStrategy": "A CLI --fix test on \"a\\n\\r\" and \"a \\r\" that a second --fix leaves the file unchanged, next to the existing second-run test.",
+        "acceptanceCriteria": [
+          {
+            "text": "--fix on \"a\\n\\r\" and on \"a \\r\" gives a file that a second --fix leaves unchanged",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:53.103Z",
+        "id": "26"
+      },
+      {
+        "title": "blank-lines reports its column in UTF-16 units, not characters",
+        "description": "For a file that does not end with a newline, blank-lines reports the column after the last line, counted in UTF-16 code units, so a file holding only one emoji reports 1:3 where it should be 1:2. Task 17 is the same mistake in trailing-space; line-length counts code points. Found by the fuzz run in #33 and reproduced on main.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [],
+        "details": "In src/rules/blank-lines.js, count the last line in code points ([...last].length), as line-length does, less the byte order mark. Worth doing with task 17, so the rules share one way of counting columns.",
+        "testStrategy": "A unit test in test/rules/blank-lines.test.js: a file of one emoji with no final newline reports column 2.",
+        "acceptanceCriteria": [
+          {
+            "text": "A file holding only one emoji and no newline reports blank-lines at 1:2",
+            "checked": false
+          }
+        ],
+        "subtasks": [],
+        "createdAt": "2027-01-02T00:18:54.803Z",
+        "id": "27"
       }
     ],
     "metadata": {
@@ -1112,7 +1262,7 @@
       "tags": [
         "master"
       ],
-      "highestId": 20
+      "highestId": 27
     }
   }
 }
