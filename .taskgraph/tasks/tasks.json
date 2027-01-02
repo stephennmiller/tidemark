@@ -984,6 +984,7 @@
         "dependencies": [],
         "details": "",
         "testStrategy": "",
+        "assignee": "wilsonthebaptiste",
         "metadata": {
           "taskLinks": {
             "4": "discovered-from"
@@ -1003,7 +1004,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2026-12-10T05:34:19.287Z",
+        "updatedAt": "2027-01-02T15:52:20.833Z",
         "createdAt": "2026-12-09T04:04:58.680Z",
         "id": "16"
       },
@@ -1238,6 +1239,168 @@
         "subtasks": [],
         "createdAt": "2027-01-02T00:18:54.803Z",
         "id": "27"
+      },
+      {
+        "title": "Read the lines after a numbered heading as their own paragraph",
+        "description": "In \"1. # Step\\nSome text\\n    ```\\n\\n# Next\\n\\n### Deep\\n\" the indented backticks are paragraph text in CommonMark, but parse.js (as of #28, 9d2e222) opens a fence there, so the rest of the file is read as code: fence-language reports a fence that is not there, and the jump from # to ### is missed. Before 9d2e222 it was read correctly. Found in the review of #28.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          "6"
+        ],
+        "details": "In src/parse.js, paragraphAfter returns 'item' for every numbered line with content, without looking at what the content is. Bullets go through itemParagraph, which returns null for a heading; numbered lines should too. The same cause makes \"1. # Step\\nSome text\\n*\\n\\n- a\\n- b\\n\" take * as the marker for the whole file.",
+        "testStrategy": "Unit tests in test/parse.test.js for both inputs, and a CLI or engine test that heading-increment reports ### Deep and fence-language reports nothing.",
+        "acceptanceCriteria": [
+          {
+            "text": "heading-increment reports the ### line in the first input, and fence-language reports nothing",
+            "checked": false
+          },
+          {
+            "text": "In the second input the * line is text, and list-marker reports nothing",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:52.365Z",
+        "id": "28"
+      },
+      {
+        "title": "Split parseDocument so it fits the complexity limit",
+        "description": "parseDocument in src/parse.js has a complexity of 39 as of #28 (9d2e222), up from 18. #37 adds a quality check with a limit of 20, so that check fails on main once both are merged. Found in the review of #28.",
+        "status": "pending",
+        "priority": "high",
+        "dependencies": [
+          "6"
+        ],
+        "details": "Move the list tracking and the paragraph tracking out of the loop into functions of their own. Keep the limit in eslint.config.js at 20. No change in behavior.",
+        "testStrategy": "npm test passes with no test changed, and npm run complexity passes.",
+        "acceptanceCriteria": [
+          {
+            "text": "npm run complexity passes with the limit at 20",
+            "checked": false
+          },
+          {
+            "text": "Every existing test passes unchanged",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:52.591Z",
+        "id": "29"
+      },
+      {
+        "title": "Keep list-marker --fix from splitting one list into two",
+        "description": "--fix can change the marker of some items of a list and not others, and a marker change starts a new list. Two ways: (1) an item that starts on another item's line is never checked, so \"- x\\n- * a\\n  * b\\n\" becomes \"- x\\n- * a\\n  - b\\n\"; (2) an item the guards leave alone keeps its marker while its siblings change, so \"- a\\n* - -\\n* b\\n\" becomes \"- a\\n* - -\\n- b\\n\", and \"- x\\n\\n# h\\n*\\n* b\\n\" splits the same way. Checked with commonmark 0.31. Found in the review of #28.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [
+          "6"
+        ],
+        "details": "For (1), have src/parse.js record every marker on a line, and check and fix all of them in src/rules/list-marker.js. For (2), when one item of a list cannot be rewritten, leave the other items of that list alone too; they are still reported.",
+        "testStrategy": "Fix tests in test/rules/list-marker.test.js for the three inputs, and a check that a second --fix changes nothing.",
+        "acceptanceCriteria": [
+          {
+            "text": "--fix on each of the three inputs leaves the same number of lists as before",
+            "checked": false
+          },
+          {
+            "text": "A second --fix changes nothing",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:52.754Z",
+        "id": "30"
+      },
+      {
+        "title": "Recognize a heading underline below inline HTML, a link or an indented dash line",
+        "description": "A lone - that underlines a heading is still read as a bullet, and sets the marker for the whole file, when the text above starts with inline HTML or an autolink (\"<b>Title</b>\\n-\\n\\n* a\\n* b\\n\", \"<https://e.com> docs\\n-\\n\\n* a\\n* b\\n\") or ends in a dash line indented four or more columns (\"Title\\n    ---\\n-\\n\\n* a\\n* b\\n\"). Both real bullets are then reported and --fix rewrites them. Found in the review of #28.",
+        "status": "pending",
+        "priority": "medium",
+        "dependencies": [
+          "6"
+        ],
+        "details": "In src/parse.js, HTML_START matches any < followed by a letter; it should match only what starts an HTML block in CommonMark: HTML_INTERRUPT, or one complete tag alone on its line. In paragraphAfter, THEMATIC_BREAK should count only when the line is indented less than 4 columns past the margin.",
+        "testStrategy": "Unit tests in test/parse.test.js that the - line is text in each input, and a list-marker test that nothing is reported.",
+        "acceptanceCriteria": [
+          {
+            "text": "list-marker reports nothing in any of the three inputs",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:52.895Z",
+        "id": "31"
+      },
+      {
+        "title": "Read an empty item next to one that opened on the same line",
+        "description": "In \"- - a\\n  *\\n\" the * is a new empty list item in CommonMark, but parse.js (as of #28, 9d2e222) tags it text, so list-marker does not report it. Found in the review of #28.",
+        "status": "pending",
+        "priority": "low",
+        "dependencies": [
+          "6"
+        ],
+        "details": "In src/parse.js, only the outer item's content column is pushed when a line opens several items. Push the column of each one.",
+        "testStrategy": "A unit test in test/parse.test.js that the * line is a list-item.",
+        "acceptanceCriteria": [
+          {
+            "text": "The * line in \"- - a\\n  *\\n\" is tagged list-item",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:53.014Z",
+        "id": "32"
+      },
+      {
+        "title": "Do not crash on a line with thousands of list markers",
+        "description": "A line of 30,000 \"- \" markers makes parseDocument throw \"Maximum call stack size exceeded\", which stops the whole run. itemParagraph in src/parse.js (as of #28, 9d2e222) calls itself once per marker. Only a generated or hostile file would hold such a line. Found in the review of #28.",
+        "status": "pending",
+        "priority": "low",
+        "dependencies": [
+          "6"
+        ],
+        "details": "Turn the recursion in itemParagraph into a loop that moves an offset along the line.",
+        "testStrategy": "A unit test that a line of 30,000 markers parses without an error.",
+        "acceptanceCriteria": [
+          {
+            "text": "A line of 30,000 \"- \" markers is parsed without an error",
+            "checked": false
+          }
+        ],
+        "metadata": {
+          "taskLinks": {
+            "6": "discovered-from"
+          }
+        },
+        "subtasks": [],
+        "createdAt": "2027-01-02T15:41:53.176Z",
+        "id": "33"
       }
     ],
     "metadata": {
@@ -1263,7 +1426,7 @@
       "tags": [
         "master"
       ],
-      "highestId": 27
+      "highestId": 33
     }
   }
 }
