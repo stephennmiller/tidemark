@@ -982,7 +982,7 @@
         "status": "pending",
         "priority": "medium",
         "dependencies": [],
-        "details": "",
+        "details": "<info added on 2027-01-02T16:18:33.055Z>\nWindows CI run on #35, 2027-01-02 (Node 22, 151 of 157 tests pass): one of the 6 failures is not described above. The test at test/files.test.js:78 (a .. after a symlinked folder), added in #33, expects other/link/../x.md and real/x.md to be one file, but Windows returned both. Likely cause, not confirmed on Windows: Windows drops link/.. by name before it follows the link, so the path means other\\x.md. Printing paths with / would then not fix it; the test needs its own Windows expectation or a skip. The older symlink test (files.test.js:22) now passes in CI. When all tests pass, remove the continue-on-error line that #35 adds to ci.yml.\n</info added on 2027-01-02T16:18:33.055Z>",
         "testStrategy": "",
         "assignee": "wilsonthebaptiste",
         "metadata": {
@@ -1004,7 +1004,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2027-01-02T15:52:20.833Z",
+        "updatedAt": "2027-01-02T16:18:33.058Z",
         "createdAt": "2026-12-09T04:04:58.680Z",
         "id": "16"
       },
