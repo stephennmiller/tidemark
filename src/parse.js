@@ -24,7 +24,8 @@ const HTML_INTERRUPT = new RegExp('^[ \\t]*<(?:(?:pre|script|style|textarea)(?:[
   + '|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main'
   + '|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title'
   + '|tr|track|ul)(?:[ \\t>]|/>|$))', 'i');
-const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
+// The info string can hold U+2028 or U+2029, which . does not match, and a stray CR can end the line.
+const FENCE = /^[ \t]*(`{3,}|~{3,})([^\r]*)\r*$/;
 
 // Columns that text takes up, with a tab stop every 4 columns as in CommonMark.
 function width(text) {
@@ -151,7 +152,7 @@ function tag(content, openFence, relativeIndent) {
     const closes = fence !== null
       && fence[1][0] === openFence.fence[0]
       && fence[1].length >= openFence.fence.length
-      && fence[2].trim() === ''
+      && /^[ \t]*$/.test(fence[2])
       && indentWidth(content) - openFence.margin <= 3;
     return { kind: closes ? 'fence-close' : 'code' };
   }
