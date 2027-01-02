@@ -1,0 +1,48 @@
+# CI/CD design
+
+## Why
+
+Every pull request already runs the tests on Linux with Node 22. Nothing
+checks newer Node versions, and there is no way to release. This adds both,
+without publishing anything yet.
+
+## Goals
+
+- Test on Node 24 as well as Node 22.
+- Lint this README with tidemark itself on every pull request.
+- Have a release workflow ready for v1, started by hand from `main`.
+
+## Non-goals
+
+- Publishing to npm now. `"private": true` stays in `package.json`, so npm
+  refuses to publish until it is removed.
+- Publishing on every merge, automatic version bumps, coverage, a code linter.
+- A Windows job. It would fail until task 16 is done, and belongs there.
+
+## Approaches
+
+1. **Release by hand from the Actions tab (picked).** One deliberate step,
+   with an approval before publishing.
+2. **Release when a tag is pushed.** Fewer clicks, but a mistaken tag starts
+   a release, and the tag exists even when the tests then fail.
+3. **Release on every merge.** Too much for a project before v1.
+
+## Design
+
+**Pull request 1, checks.** In `ci.yml`, the job `test` keeps its name and
+Node version, because the `main` ruleset requires that check. It gains a step
+that runs tidemark on `README.md`. A second job runs the tests on Node 24.
+
+**Pull request 2, releases.** A new `release.yml`, started by hand, that only
+runs on `main`. It runs the tests, publishes to npm with trusted publishing
+(no stored token), then creates the tag and the GitHub release from the
+version in `package.json`. Publishing waits for approval through a GitHub
+environment. `package.json` gets what an installed command needs: `bin`,
+`files` and `repository`, plus a `#!` line in `bin/tidemark.js`.
+
+## Before the first release
+
+Done by the maintainer, not by these pull requests:
+
+1. Link the repository as a trusted publisher in the npm package settings.
+2. Set the version and remove `"private": true`.
