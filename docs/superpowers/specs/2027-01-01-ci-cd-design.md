@@ -38,7 +38,9 @@ Node 24, and a third runs them on macOS and Windows with Node 22.
 **Pull request 2, releases.** A new `release.yml`, started by hand, that only
 runs on `main`. It runs the tests, publishes to npm with trusted publishing
 (no stored token), then creates the tag and the GitHub release from the
-version in `package.json`. Publishing waits for approval through a GitHub
+version in `package.json`. If a step after the publish fails, re-running that
+run skips the publish and finishes the rest, because it finds this commit
+already on npm. Publishing waits for approval through a GitHub
 environment. `package.json` gets what an installed command needs: `bin`,
 `files` and `repository`, plus a `#!` line in `bin/tidemark.js`.
 
@@ -49,6 +51,9 @@ workflow reads the name from `package.json`.
 
 1. Choose the package name. `tidemark` on npm belongs to the account `ashotp`,
    so it needs that owner's agreement, or another name such as a scoped one.
-2. Set the version and remove `"private": true`.
-3. Link the repository as a trusted publisher on npm, just before releasing:
-   a new link expires unless it is used within 2 days.
+2. Publish a 0.0.0 placeholder by hand. npm adds a trusted publisher only to a
+   package that exists.
+3. Set the version and remove `"private": true`.
+4. Link the repository as a trusted publisher on npm, just before releasing:
+   a new link expires unless it is used within 2 days. Allow `npm publish` on
+   it, which is off for new links.
