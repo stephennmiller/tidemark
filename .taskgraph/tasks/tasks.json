@@ -1241,7 +1241,7 @@
       },
       {
         "title": "Read the lines after a numbered heading as their own paragraph",
-        "description": "=In \"1. # Step\\nSome text\\n    ```\\n\\n# Next\\n\\n### Deep\\n\" the indented backticks are paragraph text in CommonMark, but parse.js (as of #28, 9d2e222) opens a fence there, so the rest of the file is read as code: fence-language reports a fence that is not there, and the jump from # to ### is missed. Before 9d2e222 it was read correctly. Found in the review of #28.",
+        "description": "In \"1. # Step\\nSome text\\n    ```\\n\\n# Next\\n\\n### Deep\\n\" the indented backticks are paragraph text in CommonMark, but parse.js (as of #28, 9d2e222) opens a fence there, so the rest of the file is read as code: fence-language reports a fence that is not there, and the jump from # to ### is missed. Before 9d2e222 it was read correctly. Found in the review of #28.",
         "status": "pending",
         "priority": "high",
         "dependencies": [
@@ -1270,7 +1270,7 @@
       },
       {
         "title": "Split parseDocument so it fits the complexity limit",
-        "description": "=parseDocument in src/parse.js has a complexity of 39 as of #28 (9d2e222), up from 18. #37 adds a quality check with a limit of 20, so that check fails on main once both are merged. Found in the review of #28.",
+        "description": "parseDocument in src/parse.js has a complexity of 39 as of #28 (9d2e222), up from 18. #37 adds a quality check with a limit of 20, so that check fails on main once both are merged. Found in the review of #28.",
         "status": "pending",
         "priority": "high",
         "dependencies": [
@@ -1299,7 +1299,7 @@
       },
       {
         "title": "Keep list-marker --fix from splitting one list into two",
-        "description": "=--fix can change the marker of some items of a list and not others, and a marker change starts a new list. Two ways: (1) an item that starts on another item's line is never checked, so \"- x\\n- * a\\n  * b\\n\" becomes \"- x\\n- * a\\n  - b\\n\"; (2) an item the guards leave alone keeps its marker while its siblings change, so \"- a\\n* - -\\n* b\\n\" becomes \"- a\\n* - -\\n- b\\n\", and \"- x\\n\\n# h\\n*\\n* b\\n\" splits the same way. Checked with commonmark 0.31. Found in the review of #28.",
+        "description": "--fix can change the marker of some items of a list and not others, and a marker change starts a new list. Two ways: (1) an item that starts on another item's line is never checked, so \"- x\\n- * a\\n  * b\\n\" becomes \"- x\\n- * a\\n  - b\\n\"; (2) an item the guards leave alone keeps its marker while its siblings change, so \"- a\\n* - -\\n* b\\n\" becomes \"- a\\n* - -\\n- b\\n\", and \"- x\\n\\n# h\\n*\\n* b\\n\" splits the same way. Checked with commonmark 0.31. Found in the review of #28.",
         "status": "pending",
         "priority": "medium",
         "dependencies": [
@@ -1328,7 +1328,7 @@
       },
       {
         "title": "Recognize a heading underline below inline HTML, a link or an indented dash line",
-        "description": "=A lone - that underlines a heading is still read as a bullet, and sets the marker for the whole file, when the text above starts with inline HTML or an autolink (\"<b>Title</b>\\n-\\n\\n* a\\n* b\\n\", \"<https://e.com> docs\\n-\\n\\n* a\\n* b\\n\") or ends in a dash line indented four or more columns (\"Title\\n    ---\\n-\\n\\n* a\\n* b\\n\"). Both real bullets are then reported and --fix rewrites them. Found in the review of #28.",
+        "description": "A lone - that underlines a heading is still read as a bullet, and sets the marker for the whole file, when the text above starts with inline HTML or an autolink (\"<b>Title</b>\\n-\\n\\n* a\\n* b\\n\", \"<https://e.com> docs\\n-\\n\\n* a\\n* b\\n\") or ends in a dash line indented four or more columns (\"Title\\n    ---\\n-\\n\\n* a\\n* b\\n\"). Both real bullets are then reported and --fix rewrites them. Found in the review of #28.",
         "status": "pending",
         "priority": "medium",
         "dependencies": [
@@ -1353,7 +1353,7 @@
       },
       {
         "title": "Read an empty item next to one that opened on the same line",
-        "description": "=In \"- - a\\n  *\\n\" the * is a new empty list item in CommonMark, but parse.js (as of #28, 9d2e222) tags it text, so list-marker does not report it. Found in the review of #28.",
+        "description": "In \"- - a\\n  *\\n\" the * is a new empty list item in CommonMark, but parse.js (as of #28, 9d2e222) tags it text, so list-marker does not report it. Found in the review of #28.",
         "status": "pending",
         "priority": "low",
         "dependencies": [
@@ -1378,7 +1378,7 @@
       },
       {
         "title": "Do not crash on a line with thousands of list markers",
-        "description": "=A line of 30,000 \"- \" markers makes parseDocument throw \"Maximum call stack size exceeded\", which stops the whole run. itemParagraph in src/parse.js (as of #28, 9d2e222) calls itself once per marker. Only a generated or hostile file would hold such a line. Found in the review of #28.",
+        "description": "A line of 30,000 \"- \" markers makes parseDocument throw \"Maximum call stack size exceeded\", which stops the whole run. itemParagraph in src/parse.js (as of #28, 9d2e222) calls itself once per marker. Only a generated or hostile file would hold such a line. Found in the review of #28.",
         "status": "pending",
         "priority": "low",
         "dependencies": [
