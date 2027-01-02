@@ -4,7 +4,18 @@
   "private": true,
   "description": "A small Markdown linter with no runtime dependencies",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stephennmiller/tidemark.git"
+  },
   "type": "module",
+  "bin": {
+    "tidemark": "bin/tidemark.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
   "engines": {
     "node": ">=22"
   },

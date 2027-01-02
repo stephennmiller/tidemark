@@ -1,0 +1,72 @@
+# Publishes the version in package.json to npm, then tags it and creates the
+# GitHub release. Started by hand from the Actions tab, on main only.
+#
+# Nothing can be published while package.json says "private": true. Before the
+# first release: choose a package name you own on npm, set the version, remove
+# "private", and add this repository, release.yml and the environment npm as a
+# trusted publisher in the package's npm settings, allowing npm publish. That
+# link expires if it isn't used within 2 days.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check that this version can be released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(npm pkg get private)" = true ]; then
+            echo '::error::package.json says "private": true, so there is nothing to release yet'
+            exit 1
+          fi
+          tag="v$(node -p 'require("./package.json").version')"
+          if [ -n "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .ref")" ]; then
+            echo "::error::$tag already exists; change the version in package.json"
+            exit 1
+          fi
+      - run: npm test
+      - name: Install the package and run its command
+        run: |
+          npm install --global "./$(npm pack --silent)"
+          tidemark README.md
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Waits here for a maintainer's approval.
+    environment: npm
+    permissions:
+      contents: write # the tag and the release
+      id-token: write # npm trusted publishing, so no npm token is stored
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm publish --access public
+      - name: Tag the version and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$(node -p 'require("./package.json").version')" --target "$GITHUB_SHA" --generate-notes
