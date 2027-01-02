@@ -55,12 +55,29 @@ test('fix leaves a line alone when the new marker would turn it into a thematic 
   assert.equal(fix(text), text);
 });
 
-test('fix leaves an empty item under paragraph text alone, as a lone - there would underline a heading', () => {
-  // 'Some text\n-' is a setext heading, so '*' or '+' must not become '-' there.
+test('an empty item right under paragraph text is text, so it is neither reported nor fixed', () => {
+  // An empty item cannot interrupt a paragraph, so CommonMark reads each '*' or
+  // '+' here as paragraph text. 'Some text\n-' would be a setext heading.
   for (const text of ['- a\n\nSome text\n*\n', '- a\n\nSome text\n+   \n', '- a\n\nSome text\n  *\n']) {
-    assert.deepEqual(check(text).map((p) => p.line), [4], JSON.stringify(text));
+    assert.deepEqual(check(text), [], JSON.stringify(text));
     assert.equal(fix(text), text, JSON.stringify(text));
   }
+});
+
+test('the first marker comes from a real list item, not a heading underline or paragraph text', () => {
+  // 'Title\n-' is a setext heading, and in 'Text\n*\n*' both '*' are paragraph
+  // text, so the file's first list item comes after them.
+  for (const text of ['Title\n-\n\n* a\n* b\n', 'Text\n*\n\n- a\n', 'Text\n*\n*\n\n- a\n- b\n']) {
+    assert.deepEqual(check(text), [], JSON.stringify(text));
+    assert.equal(fix(text), text, JSON.stringify(text));
+  }
+});
+
+test('an empty item after a thematic break, or under text inside a list item, is still a list item', () => {
+  // '---' after a blank line is a thematic break, not paragraph text. In
+  // '+ a\n    code\n*' the text belongs to the + item, so '*' starts a new list.
+  assert.deepEqual(check('- a\n\n---\n*\n').map((p) => p.line), [4]);
+  assert.deepEqual(check('+ a\n    code\n*\n').map((p) => p.line), [3]);
 });
 
 test('fix leaves an empty item indented under a list item alone, as a lone - there would underline the item\'s text', () => {
@@ -73,10 +90,11 @@ test('fix leaves an empty item indented under a list item alone, as a lone - the
   }
 });
 
-test('fix leaves an empty item alone when it already underlines a heading, or when an empty item above it would become text', () => {
+test('an empty item that underlines a heading, or follows one that is paragraph text, is neither reported nor fixed', () => {
   // 'Title\n-' is a heading that '*' would undo. In 'Text\n*\n*' the first '*'
   // is paragraph text, so a '-' below it would underline 'Text\n*'.
   for (const text of ['* a\n\nTitle\n-\n', '- a\n\nText\n*\n*\n']) {
+    assert.deepEqual(check(text), [], JSON.stringify(text));
     assert.equal(fix(text), text, JSON.stringify(text));
   }
 });
