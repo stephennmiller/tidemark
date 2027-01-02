@@ -6,8 +6,8 @@ const LIST_ITEM = /^([ \t]*)([-*+])(?:[ \t]|$)/;
 const ORDERED_ITEM = /^[ \t]*\d{1,9}[.)](?:[ \t]|$)/;
 const ITEM_PREFIX = /^([ \t]*(?:[-*+]|\d{1,9}[.)]))[ \t]*/;
 const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-// The s flag lets the info string hold a stray CR, U+2028 or U+2029.
-const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/s;
+// The info string can hold U+2028 or U+2029, which . does not match, and a stray CR can end the line.
+const FENCE = /^[ \t]*(`{3,}|~{3,})([^\r]*)\r*$/;
 
 // Columns that text takes up, with a tab stop every 4 columns as in CommonMark.
 function width(text) {
@@ -61,7 +61,7 @@ function tag(content, openFence, relativeIndent) {
     const closes = fence !== null
       && fence[1][0] === openFence.fence[0]
       && fence[1].length >= openFence.fence.length
-      && fence[2].trim() === ''
+      && /^[ \t]*$/.test(fence[2])
       && indentWidth(content) - openFence.margin <= 3;
     return { kind: closes ? 'fence-close' : 'code' };
   }

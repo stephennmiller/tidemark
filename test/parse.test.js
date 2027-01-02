@@ -174,9 +174,22 @@ test('a file with Windows line endings is tagged the same and keeps its \\r\\n e
 
 // A lone CR or a Unicode line separator does not end a line here, and "." in a
 // regex does not match one, so a fence line holding one must still be a fence.
-test('a fence line holding a stray CR or U+2028 or U+2029 still opens and closes its fence', () => {
-  for (const stray of ['\r', '\u2028', '\u2029']) {
-    const text = `\`\`\`js${stray}\nx\n\n\n\`\`\`${stray}\n# h\n`;
-    assert.deepEqual(kinds(text), ['fence-open', 'code', 'code', 'code', 'fence-close', 'heading'], JSON.stringify(stray));
+test('a fence line that ends in a stray CR still opens and closes its fence', () => {
+  const lines = parseDocument('```js\r\r\nx\n\n\n```\r\r\n# h\n');
+  assert.deepEqual(lines.map((line) => line.kind), ['fence-open', 'code', 'code', 'code', 'fence-close', 'heading']);
+  assert.equal(lines[0].info, 'js');
+});
+
+test('an opening fence can hold U+2028 or U+2029, but a closing one takes only spaces and tabs', () => {
+  for (const stray of ['\u2028', '\u2029']) {
+    const text = `\`\`\`js${stray}\nx\n\`\`\`${stray}\n\n\n\`\`\` \t\n# h\n`;
+    assert.deepEqual(kinds(text), ['fence-open', 'code', 'code', 'code', 'code', 'fence-close', 'heading'], JSON.stringify(stray));
+    assert.equal(parseDocument(text)[0].info, 'js');
   }
+});
+
+// CommonMark ends a line at a lone CR, so this is a whole block on one line here.
+test('a fence line with a stray CR before its end does not open a fence', () => {
+  assert.deepEqual(kinds('~~~\rx\r~~~\n\n~~~\na\n\n\nb\n~~~\n'),
+    ['text', 'blank', 'fence-open', 'code', 'code', 'code', 'code', 'fence-close']);
 });
