@@ -42,7 +42,8 @@ environment. `package.json` gets what an installed command needs: `bin`,
 
 ## Before the first release
 
-Pull request 2 waits for the first step. The rest is the maintainer's to do.
+Done by the maintainer. Pull request 2 can merge before any of it, because the
+workflow reads the name from `package.json`.
 
 1. Choose the package name. `tidemark` on npm belongs to the account `ashotp`,
    so it needs that owner's agreement, or another name such as a scoped one.
