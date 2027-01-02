@@ -10,8 +10,18 @@
   },
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
-    "knip": "knip",
+    "knip": "knip && knip --production",
     "complexity": "eslint ."
+  },
+  "knip": {
+    "entry": [
+      "bin/tidemark.js!",
+      "src/rules/*.js!"
+    ],
+    "project": [
+      "bin/**/*.js!",
+      "src/**/*.js!"
+    ]
   },
   "devDependencies": {
     "eslint": "^10.17.0",
