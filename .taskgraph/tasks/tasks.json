@@ -420,31 +420,31 @@
       {
         "title": "Keep list markers consistent and require code fence languages",
         "description": "Implement src/rules/list-marker.js (fixable) enforcing a single unordered-list marker per file, and src/rules/fence-language.js enforcing an info string on every opening fence.",
-        "status": "pending",
+        "status": "done",
         "priority": "medium",
         "dependencies": [
           "2",
           "3",
           "4"
         ],
-        "details": "list-marker: check(doc) scans list-item lines in order, remembers the marker of the first list item in the file, and reports any later list-item line using a different marker; fix(doc) rewrites the marker character of offending lines to match the first marker while preserving indent and text content. fence-language: check(doc) scans fence-open lines and reports a problem when the info string is empty; not fixable. Also confirm (regression test) that a '#'-looking line inside such a fence is not reported as heading-increment/first-heading-h1 (already guaranteed by parse.js tagging, task 1, but worth an explicit integration test here per PRD acceptance criterion 7).",
+        "details": "list-marker: check(doc) scans list-item lines in order, remembers the marker of the first list item in the file, and reports any later list-item line using a different marker; fix(doc) rewrites the marker character of offending lines to match the first marker while preserving indent and text content. fence-language: check(doc) scans fence-open lines and reports a problem when the info string is empty; not fixable. Also confirm (regression test) that a '#'-looking line inside such a fence is not reported as heading-increment/first-heading-h1 (already guaranteed by parse.js tagging, task 1, but worth an explicit integration test here per PRD acceptance criterion 7).\n<info added on 2026-12-10T06:04:10.381Z>\nlist-marker reports at the marker's column (indent + 1), message \"List marker is *, not -\" (same shape as first-heading-h1's \"First heading is level 2, not level 1\"). A byte order mark never shifts it: only line 1 can carry one, and the first list item is never reported.\n</info added on 2026-12-10T06:04:10.381Z>\n<info added on 2026-12-10T06:04:11.604Z>\nfence-language reports at the first backtick or tilde, after any indent, not counting a byte order mark (fences can be on line 1, unit-tested). Message \"Code fence has no language\". An info string of only spaces counts as empty; unclosed fences still report.\n</info added on 2026-12-10T06:04:11.604Z>\n<info added on 2026-12-10T06:04:12.932Z>\nNested list items are held to the first marker in the file too, as the PRD says \"every unordered list item in a file\". A per-level style would be a separate option, not done.\n</info added on 2026-12-10T06:04:12.932Z>\n<info added on 2026-12-10T06:04:14.130Z>\nlist-marker fix leaves a line alone (still reported) when the new marker would turn it into a thematic break, e.g. \"* - -\" -> \"- - -\". Keeps --fix from changing meaning and --fix twice == once. THEMATIC_BREAK regex is copied from parse.js so this branch touches no shared source.\n</info added on 2026-12-10T06:04:14.130Z>\n<info added on 2026-12-10T06:04:15.387Z>\nFixtures: list-marker fixture is test/fixtures/fix/list-marker.md with its .fixed.md twin (the --fix loop convention) rather than test/fixtures/list-marker.md from the Files list; fence-language fixture is test/fixtures/fence-language.md, with ## and ### lines inside fences placed so that misreading them would set off first-heading-h1 and heading-increment (checked by stripping the fences). All fixture lines <= 80 chars for line-length (task 5).\n</info added on 2026-12-10T06:04:15.387Z>\n<info added on 2026-12-11T03:45:20.418Z>\nReview on #28: list-marker --fix also leaves a line alone when the new marker would leave a lone - right under paragraph text, e.g. \"Some text\\n*\" -> \"Some text\\n-\" is a setext heading. Still reported. Checked with commonmark 0.31: the reviewer's cases render the same before and after --fix.\n</info added on 2026-12-11T03:45:20.418Z>\n<info added on 2026-12-28T02:41:58.820Z>\nReview of #28 (stephennmiller): the lone-dash guard checked only the rewritten line, so --fix could remove a heading (* first, then Title over -) or make one (Text over two empty * items). Replaced it with an empty-item guard: an empty item right under a non-blank line is left alone and still reported. Checked with commonmark 0.31: 200,000 random documents, no change to headings, thematic breaks or code blocks (the old guard changed 3,324 of 100,000).\n</info added on 2026-12-28T02:41:58.820Z>\n<info added on 2027-01-02T02:04:34.351Z>\nCode review of #28: list-marker took the file's marker from, and reported, an empty item right under paragraph text (the setext underline in \"Title\\n-\", paragraph text in \"Text\\n*\"), so --fix could rewrite every real bullet. offenders() now skips an empty item right under paragraph text that starts in column 0, and a run of them. Scored against commonmark 0.31 over 100,000 random documents: wrong reports 11,838 to 5,149, missed 228 to 2,629, mostly lazy continuation lines (task 14). Skipping after any text line instead missed 10,538. No heading, thematic break or code block changes in 200,000.\n</info added on 2027-01-02T02:04:34.351Z>\n<info added on 2027-01-02T04:09:58.741Z>\nReview of #28 round 4: moved the empty-item check from list-marker offenders() into parse.js, as Stephen suggested, so the line is tagged text for every rule; same scores against commonmark 0.31 (85,625 right, 5,149 wrong, 2,629 missed in 100,000) and no structure change from --fix in 200,000. Table delimiter rows left as they are: GitHub (cmark-gfm) and markdown-it both render \"x | y\\n- | -\" as a paragraph and a bullet, not a table, since a list item starts before a table can, so the - is a real marker. README lists HTML blocks and front matter under Not working yet (tasks 10 and 11).\n</info added on 2027-01-02T04:09:58.741Z>\n<info added on 2027-01-02T04:27:13.459Z>\nReview of #28 round 4, after /code-review: parse.js now tracks the paragraph the line before leaves open (top level, list item or block quote), so an empty item is text only where CommonMark reads it so, lazy lines keep a list open, and \"2. foo\" under text does not start a list. The --fix guard now covers only an empty item right under a text line. Against commonmark 0.31 over 100,000 random documents: 88,254 right, 0 wrong, 0 missed (was 85,625, 5,149, 2,629); no structure change from --fix in 400,000. Tasks 18 and 19 done here.\n</info added on 2027-01-02T04:27:13.459Z>\n<info added on 2027-01-02T04:42:12.407Z>\nSecond /code-review pass on round 4: an item holding a heading, thematic break, quote, fence or indented code no longer counts as leaving text open; a nested item ends at a line not indented into it, and an empty item at a blank line; an HTML block start ends a paragraph; a > line ends a list. The --fix guard is back to any non-blank line above, except an item with text, so \"- a\\n*\" is fixed now. Against commonmark 0.31 over 100,000 documents: original generator 88,254 right, 0 wrong, 0 missed; with items that hold headings, quotes, code and fences, HTML lines and lazy lines added, 69,937 right, 5,392 wrong, 57 missed (was 64,906, 9,177, 5,088), every one left from an HTML block or a fence on an item's line (tasks 11 and 20). No structure change from --fix in 800,000.\n</info added on 2027-01-02T04:42:12.407Z>",
         "testStrategy": "Unit tests for list-marker: - then * reports on the * line, --fix changes it to - and keeps indent/text; mixed +/- cases. Unit tests for fence-language: fence with no info string reports; fence with info string does not. Integration test combining a fence containing a '#' line to confirm no heading rule fires (PRD criterion 7).",
         "acceptanceCriteria": [
           {
             "text": "A list using - then * reports list-marker on the * line; --fix changes it to - and preserves indent and text",
-            "checked": false
+            "checked": true
           },
           {
             "text": "A fence opened with three backticks and no info string reports fence-language",
-            "checked": false
+            "checked": true
           },
           {
             "text": "A '#' line inside that fence is not reported as a heading by any rule",
-            "checked": false
+            "checked": true
           },
           {
             "text": "A fence with a non-empty info string reports nothing",
-            "checked": false
+            "checked": true
           }
         ],
         "assignee": "wilsonthebaptiste",
@@ -502,7 +502,7 @@
           }
         ],
         "subtasks": [],
-        "updatedAt": "2026-12-10T05:34:17.488Z",
+        "updatedAt": "2027-01-02T04:42:12.422Z",
         "createdAt": "2026-12-06T19:50:48.203Z",
         "id": "6"
       },
@@ -766,7 +766,7 @@
         "status": "deferred",
         "priority": "low",
         "dependencies": [],
-        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.",
+        "details": "In parse.js, track comment state the way fence state is tracked: outside a fence, a line starting (after up to 3 spaces) with <!-- opens a comment that runs to the first line containing -->. Tag every line from the opener to the closer, inclusive, as a new kind, html-comment. A comment that opens and closes on one line changes only that line. An unclosed comment runs to the end of the file, like an unclosed fence. Inside a fence, <!-- stays code.\n<info added on 2027-01-02T04:09:57.524Z>\nOther HTML blocks have the same problem: parse.js reads the lines inside <pre>, <script>, <style> and <textarea>, which CommonMark keeps as raw HTML up to the closing tag, as Markdown, so --fix can change \"* b\" to \"- b\" inside a <pre> (review of #28). GitHub renders \"a * b\" there. Covering these with the comment tracking would fix both; the README now lists HTML blocks and front matter under Not working yet.\n</info added on 2027-01-02T04:09:57.524Z>",
         "testStrategy": "Unit tests in test/parse.test.js: \"<!--\", \"# c\", \"- x\", \"-->\" are all tagged html-comment; a one-line comment followed by \"# h\" keeps the heading; \"<!--\" inside a fence stays code.",
         "acceptanceCriteria": [
           {
@@ -801,7 +801,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2026-12-10T05:34:17.499Z",
+        "updatedAt": "2027-01-02T04:09:57.537Z",
         "createdAt": "2026-12-07T20:00:31.278Z",
         "id": "11"
       },
@@ -906,7 +906,7 @@
         "status": "deferred",
         "priority": "low",
         "dependencies": [],
-        "details": "In parseDocument, while a fence is open with a margin above 0, a non-blank line indented less than that margin ends the list item: close the fence, pop the list items deeper than the line, and tag the line as if no fence were open. For lazy continuation, keep the list items open when an unindented line continues a paragraph: the previous line is text inside an item, and this line would be text too. A line that starts a new block (heading, fence, list item, thematic break) or follows a blank line still ends the list. Update the shortcut comment in tag() to match.",
+        "details": "In parseDocument, while a fence is open with a margin above 0, a non-blank line indented less than that margin ends the list item: close the fence, pop the list items deeper than the line, and tag the line as if no fence were open. For lazy continuation, keep the list items open when an unindented line continues a paragraph: the previous line is text inside an item, and this line would be text too. A line that starts a new block (heading, fence, list item, thematic break) or follows a blank line still ends the list. Update the shortcut comment in tag() to match.\n<info added on 2027-01-02T04:26:56.581Z>\nThe lazy continuation half is done in #28: parse.js keeps the list items open when an unindented line continues a list item's text, so in \"1. a\\nwrap\\n    ```\\n   # x\\n    ```\" the # x line is now code in the item's fence, not a heading. Left: a fence in a list item does not end when the item does.\n</info added on 2027-01-02T04:26:56.581Z>",
         "testStrategy": "Unit tests in test/parse.test.js: \"- a\\n\\n  ```\\n  x\\nb\\n# h\" is tagged list-item, blank, fence-open, code, text, heading; \"1. a\\nwrap\\n    ```\\n   # x\\n    ```\" is tagged text, text, fence-open, code, fence-close; \"- a\\n\\nb\\n\\n    - c\" still ends the list at b. Rerun the commonmark.js comparison from #15 against the previous parser and check that no document gets worse.",
         "acceptanceCriteria": [
           {
@@ -941,7 +941,7 @@
           }
         },
         "subtasks": [],
-        "updatedAt": "2026-12-10T05:34:17.503Z",
+        "updatedAt": "2027-01-02T04:26:56.593Z",
         "createdAt": "2026-12-07T20:51:26.228Z",
         "id": "14"
       },
@@ -1027,29 +1027,30 @@
       {
         "title": "Share the thematic-break pattern between parse.js and list-marker",
         "description": "src/rules/list-marker.js copies THEMATIC_BREAK from src/parse.js to check that rewriting a marker does not turn a list item into a thematic break. Export it from parse.js (or a small helper) and import it in the rule, so the two cannot drift. Left out of task 6 (#28) to keep that branch off shared source files while task 5 ran in parallel.",
-        "status": "pending",
+        "status": "done",
         "priority": "medium",
         "dependencies": [
           "6"
         ],
-        "details": "",
+        "details": "<info added on 2027-01-02T04:26:58.995Z>\nDone in #28: parse.js exports THEMATIC_BREAK and EMPTY_ITEM, and list-marker imports both, as the branch now changes parse.js anyway.\n</info added on 2027-01-02T04:26:58.995Z>",
         "testStrategy": "",
         "subtasks": [],
+        "updatedAt": "2027-01-02T04:27:00.203Z",
         "createdAt": "2026-12-11T03:57:49.350Z",
         "id": "18"
       },
       {
         "title": "Do not tag an empty list item under paragraph text as a list item",
         "description": "In CommonMark an empty list item cannot interrupt a paragraph, so in \"Some text\\n*\" the * is paragraph text, not a list item. parse.js tags it list-item, so list-marker check() reports a marker that is not there; its --fix already leaves such a line alone, since a lone - there would underline a setext heading (review of #28). Tag an empty -, * or + line as text when the line before it is paragraph text, then check whether list-marker still needs its lone-dash guard. Found in the review of task 6 (#28). Related to task 14, which covers where list items end.",
-        "status": "pending",
+        "status": "done",
         "priority": "medium",
         "dependencies": [
           "6"
         ],
-        "details": "<info added on 2026-12-23T14:08:29.298Z>\nScope also covers an empty item indented into a list item's own text, as in \"- a\\n  *\" or \"- a\\n  - b\\n\\t+\": the * or + is paragraph text there too (commonmark 0.31 renders <li>a\\n*</li>), but the line before it is a list-item, not text. So \"when the line before it is paragraph text\" must count a list item's own text when the empty item is indented into that item. For --fix: #28 (1d53ec9) widened list-marker's lone-dash guard to these nested cases, by leaving a lone - alone under a list item whenever the line is indented. That errs safe, since it also skips a sibling like \"- a\\n *\". Once parse.js tags these lines as text, check whether that guard is still needed. Raised in the review of #29.\n</info added on 2026-12-23T14:08:29.298Z>",
+        "details": "<info added on 2026-12-23T14:08:29.298Z>\nScope also covers an empty item indented into a list item's own text, as in \"- a\\n  *\" or \"- a\\n  - b\\n\\t+\": the * or + is paragraph text there too (commonmark 0.31 renders <li>a\\n*</li>), but the line before it is a list-item, not text. So \"when the line before it is paragraph text\" must count a list item's own text when the empty item is indented into that item. For --fix: #28 (1d53ec9) widened list-marker's lone-dash guard to these nested cases, by leaving a lone - alone under a list item whenever the line is indented. That errs safe, since it also skips a sibling like \"- a\\n *\". Once parse.js tags these lines as text, check whether that guard is still needed. Raised in the review of #29.\n</info added on 2026-12-23T14:08:29.298Z>\n<info added on 2027-01-02T02:04:35.583Z>\nlist-marker (#28) now skips an empty item right under paragraph text that starts in column 0, so it neither sets the file's marker nor is reported. Left for the parser: an empty item under text inside a list item, which can be either, and the --fix guard that leaves an empty item under a list item alone but still reports it.\n</info added on 2027-01-02T02:04:35.583Z>\n<info added on 2027-01-02T04:09:56.318Z>\nparse.js (#28) now tags an empty item right under paragraph text that starts in column 0, and a run of them, as text, so every rule sees it as text and list-marker no longer skips these lines itself. Still left: an empty item under text inside a list item, which can be a real item or text, and the list-marker --fix guard that leaves an empty item right under a non-blank line alone but still reports it.\n</info added on 2027-01-02T04:09:56.318Z>\n<info added on 2027-01-02T04:26:57.811Z>\nDone in #28: parse.js now tracks whether the line before leaves a paragraph open, and where: outside any list (top), in a list item, or in a block quote. An empty item is tagged text when it is in that paragraph's container: under top-level text, or indented into the innermost list item under its text (\"- a\\n  *\"). A setext underline, block quote, thematic break or numbered item that can interrupt ends the paragraph; indented lines, \"2. foo\" and an empty \"1.\" continue it. The list-marker --fix guard now only covers an empty item right under a text line, for lines parse.js still misreads (HTML blocks); without it 115 of 200,000 random documents changed structure. Against commonmark 0.31: 88,254 right, 0 wrong, 0 missed over 100,000 documents from the original generator; with quotes, HTML comments, setext and lazy lines added, 45,177 right, 172 wrong, 515 missed (was 39,107, 4,767, 6,585), all left cases by HTML comments (task 11).\n</info added on 2027-01-02T04:26:57.811Z>",
         "testStrategy": "",
         "subtasks": [],
-        "updatedAt": "2026-12-23T14:08:29.310Z",
+        "updatedAt": "2027-01-02T04:27:00.204Z",
         "createdAt": "2026-12-11T03:57:50.569Z",
         "id": "19"
       },
