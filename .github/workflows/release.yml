@@ -3,9 +3,13 @@
 #
 # Nothing can be published while package.json says "private": true. Before the
 # first release: choose a package name you own on npm, set the version, remove
-# "private", and add this repository, release.yml and the environment npm as a
-# trusted publisher in the package's npm settings, allowing npm publish. That
-# link expires if it isn't used within 2 days.
+# "private", and add this repository and release.yml as a trusted publisher in
+# the package's npm settings, allowing npm publish. That link expires if it
+# isn't used within 2 days.
+#
+# Fill in the trusted publisher's environment name as npm, though npm calls it
+# optional. Left blank, anyone who can push a branch could publish from it
+# without the approval below.
 name: Release
 
 on:
@@ -65,7 +69,15 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm publish --access public
+      - name: Publish to npm
+        # A re-run after the next step failed finds this commit already published.
+        run: |
+          package="$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')"
+          if [ "$(npm view "$package" gitHead)" = "$GITHUB_SHA" ]; then
+            echo "$package is already on npm from this commit"
+          else
+            npm publish --access public --ignore-scripts
+          fi
       - name: Tag the version and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
