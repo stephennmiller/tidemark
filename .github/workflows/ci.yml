@@ -27,3 +27,45 @@ jobs:
       - name: Check that test files exist
         run: find test -name '*.test.js' | grep -q . || { echo "::error::No files match test/**/*.test.js"; exit 1; }
       - run: npm test
+      - name: Lint the README and docs with tidemark itself
+        run: node bin/tidemark.js README.md docs
+
+  # A job of its own, not a matrix, which would rename the required check "test".
+  test-node-24:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check that test files exist
+        run: find test -name '*.test.js' | grep -q . || { echo "::error::No files match test/**/*.test.js"; exit 1; }
+      - run: npm test
+
+  test-os:
+    strategy:
+      # One system failing must not cancel the other.
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # The tests don't pass on Windows yet: remove this line with task 16.
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Check that test files exist
+        run: find test -name '*.test.js' | grep -q . || { echo "::error::No files match test/**/*.test.js"; exit 1; }
+      # Not npm test: on Windows npm uses cmd.exe, which finds no tests because of the quotes.
+      - run: node --test 'test/**/*.test.js'
