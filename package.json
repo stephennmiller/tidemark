@@ -9,6 +9,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test 'test/**/*.test.js'"
+    "test": "node --test 'test/**/*.test.js'",
+    "knip": "knip",
+    "complexity": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "knip": "^6.59.0"
   }
 }

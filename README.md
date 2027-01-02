@@ -89,6 +89,14 @@ Tidemark needs Node.js 22 and has no runtime dependencies.
 npm test
 ```
 
+Two more checks run on every pull request. Run `npm install` once to get their
+tools:
+
+```sh
+npm run knip        # unused files, exports and dependencies
+npm run complexity  # functions with more than 20 paths through them
+```
+
 `main` is protected: every change goes through a pull request with one
 approving review.
 
